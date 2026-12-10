@@ -91,21 +91,43 @@ php artisan test
 
 ---
 
-## Deploy Online (InfinityFree — hosting gratis)
+## Deploy Online (Railway)
 
-InfinityFree tidak punya terminal (tidak bisa `composer` / `php artisan`), jadi semua disiapkan
-di laptop lebih dulu:
+Railway mendeteksi Laravel otomatis (builder **Railpack**): `composer install`, `npm run build`,
+lalu cache konfigurasi. Sebelum aplikasi dinyalakan, `railway.json` menjalankan
+`php artisan migrate --force && php artisan db:seed --force` (seeder aman diulang).
 
-1. `composer install --no-dev` + `npm run build` di laptop.
-2. Isi folder `public/` → `htdocs/`; sisa kode Laravel → `htdocs/laravel/`
-   (dikunci `.htaccess` agar `.env` & kode tidak bisa dibuka dari browser).
-3. `htdocs/index.php` diarahkan ke `laravel/` dan memakai `usePublicPath(__DIR__)`.
-4. Tabel + akun demo diekspor ke file `.sql` (dibuat dari database sementara, tanpa data pribadi),
-   lalu di-*import* lewat phpMyAdmin InfinityFree.
-5. `.env` produksi: `APP_ENV=production`, `APP_DEBUG=false`, data MySQL dari panel InfinityFree.
+1. Kode di GitHub (`.env` lokal tidak ikut karena ada di `.gitignore`).
+2. railway.com → **New Project → Deploy from GitHub repo**.
+3. **+ Create → Database → MySQL**.
+4. Service aplikasi → **Variables → Raw Editor** (isi SEBELUM deploy, karena konfigurasi di-cache saat build):
 
-Kalau `APP_URL` memakai `https://`, aplikasi otomatis memaksa semua link ke https
-(lihat `AppServiceProvider`); kalau masih `http://`, dibiarkan.
+   ```env
+   APP_NAME="TaskMate Campus"
+   APP_ENV=production
+   APP_DEBUG=false
+   APP_KEY=base64:...            # hasil: php artisan key:generate --show
+   APP_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}
+   APP_LOCALE=id
+   APP_FALLBACK_LOCALE=en
+   APP_TIMEZONE=Asia/Jakarta
+   LOG_CHANNEL=stderr
+   DB_CONNECTION=mysql
+   DB_HOST=${{MySQL.MYSQLHOST}}
+   DB_PORT=${{MySQL.MYSQLPORT}}
+   DB_DATABASE=${{MySQL.MYSQLDATABASE}}
+   DB_USERNAME=${{MySQL.MYSQLUSER}}
+   DB_PASSWORD=${{MySQL.MYSQLPASSWORD}}
+   SESSION_DRIVER=database
+   CACHE_STORE=database
+   QUEUE_CONNECTION=database
+   ```
+
+5. **Settings → Networking → Generate Domain**, lalu **Redeploy**.
+
+Karena `APP_URL` memakai `https://`, `AppServiceProvider` memaksa semua link ke https,
+dan `bootstrap/app.php` mempercayai proxy Railway (`trustProxies`).
+Setiap `git push`, Railway otomatis deploy ulang.
 
 ---
 
