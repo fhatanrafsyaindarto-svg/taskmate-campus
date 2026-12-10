@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\TaskRequest;
+use App\Models\Task;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\View\View;
+
+/**
+ * CRUD Tugas: lihat daftar, tambah, edit, hapus, dan tandai selesai.
+ */
+class TaskController extends Controller
+{
+    /** Daftar tugas: pencarian, filter mata kuliah & status, urut deadline terdekat. */
+    public function index(Request $request): View
+    {
+        $filters = $request->only(['q', 'course', 'status']);
+
+        $tasks = $request->user()->tasks()
+            ->with('course')
+            ->search($filters['q'] ?? null)
+            ->forCourse($filters['course'] ?? null)
+            ->sortedBy($request->user()->task_sort)   // default: Aturan #1, deadline terdekat dulu
+            ->get();
+
+        // Ringkasan dihitung SEBELUM filter status, agar angkanya tetap utuh.
+        $summary = $tasks->countBy('status');
+
+        // Status tidak disimpan di database (dihitung), jadi disaring di sini.
+        if (! empty($filters['status'])) {
+            $tasks = $tasks->where('status', $filters['status'])->values();
+        }
+
+        return view('tasks.index', [
+            'tasks'   => $tasks,
+            'summary' => $summary,
+            'total'   => $summary->sum(),
+            'filters' => $filters,
+            'courses' => $request->user()->courses()->orderBy('name')->get(),
+        ]);
+    }
+
+    /** Form tambah tugas. */
+    public function create(Request $request): View
+    {
+        return view('tasks.create', [
+            'task'    => new Task(),
+            'courses' => $request->user()->courses()->orderBy('name')->get(),
+        ]);
+    }
+
+    /** Simpan tugas baru. */
+    public function store(TaskRequest $request): RedirectResponse
+    {
+        // Dibuat lewat relasi -> user_id otomatis milik mahasiswa yang login.
+        $task = $request->user()->tasks()->make($request->safe()->except('is_done'));
+        $task->markDone($request->boolean('is_done'));
+        $task->save();
+
+        return redirect()->route('tasks.index')
+            ->with('success', "Tugas \"{$task->title}\" berhasil ditambahkan.");
+    }
+
+    /** Form edit tugas. */
+    public function edit(Request $request, Task $task): View
+    {
+        Gate::authorize('update', $task);
+
+        return view('tasks.edit', [
+            'task'    => $task,
+            'courses' => $request->user()->courses()->orderBy('name')->get(),
+        ]);
+    }
+
+    /** Simpan perubahan tugas. */
+    public function update(TaskRequest $request, Task $task): RedirectResponse
+    {
+        // Hak akses sudah dicek di TaskRequest::authorize()
+        $task->fill($request->safe()->except('is_done'));
+        $task->markDone($request->boolean('is_done'));
+        $task->save();
+
+        return redirect()->route('tasks.index')
+            ->with('success', "Tugas \"{$task->title}\" berhasil diperbarui.");
+    }
+
+    /** Hapus tugas. */
+    public function destroy(Task $task): RedirectResponse
+    {
+        Gate::authorize('delete', $task);
+
+        $task->delete();
+
+        return redirect()->route('tasks.index')
+            ->with('success', "Tugas \"{$task->title}\" berhasil dihapus.");
+    }
+
+    /** Tombol cepat: tandai selesai / batalkan selesai. */
+    public function toggle(Task $task): RedirectResponse
+    {
+        Gate::authorize('update', $task);
+
+        $task->markDone(! $task->is_done);
+        $task->save();
+
+        return back()->with('success', $task->is_done
+            ? "Mantap! \"{$task->title}\" ditandai selesai."
+            : "\"{$task->title}\" dikembalikan ke daftar aktif.");
+    }
+}

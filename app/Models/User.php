@@ -1,0 +1,144 @@
+<?php
+
+namespace App\Models;
+
+// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, Notifiable;
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var list<string>
+     */
+    protected $fillable = [
+        'name',
+        'nim',
+        'prodi',
+        'semester',
+        'reminder_days',
+        'reminder_popup',
+        'task_sort',
+        'show_summary',
+        'theme',
+        'email',
+        'password',
+    ];
+
+    /** Pilihan untuk kartu "Pengaturan Aplikasi" (nilai => label). */
+    public const SORT_OPTIONS  = ['deadline' => 'Deadline', 'newest' => 'Terbaru', 'course' => 'Mata Kuliah'];
+    public const THEME_OPTIONS = ['light' => 'Terang', 'dark' => 'Gelap'];
+
+    /**
+     * Nilai default pengaturan, agar akun yang baru dibuat langsung
+     * punya nilai yang benar tanpa perlu membaca ulang dari database.
+     */
+    protected $attributes = [
+        'reminder_days'  => 2,
+        'reminder_popup' => true,
+        'task_sort'      => 'deadline',
+        'show_summary'   => true,
+        'theme'          => 'light',
+    ];
+
+    /**
+     * The attributes that should be hidden for serialization.
+     *
+     * @var list<string>
+     */
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'semester' => 'integer',
+            'reminder_days' => 'integer',
+            'reminder_popup' => 'boolean',
+            'show_summary' => 'boolean',
+        ];
+    }
+
+    /**
+     * Statistik tugas untuk Dashboard dan Profil (satu tempat perhitungan).
+     * Semua angka memakai aturan status dari Model Task.
+     */
+    public function taskStats(): array
+    {
+        $tasks   = $this->tasks()->with('course')->priority()->get();
+        $total   = $tasks->count();
+        $done    = $tasks->where('is_done', true)->count();
+        $onTime  = $tasks->where('finished_on_time', true)->count();
+        $overdue = $tasks->where('status', Task::STATUS_OVERDUE)->values();
+
+        return [
+            'tasks'         => $tasks,
+            'total'         => $total,
+            'done'          => $done,
+            'done_pct'      => $total ? (int) round($done / $total * 100) : 0,
+            'on_time'       => $onTime,
+            'on_time_pct'   => $total ? (int) round($onTime / $total * 100) : 0,
+            'active'        => $tasks->whereIn('status', [Task::STATUS_SOON, Task::STATUS_ACTIVE])->count(),
+            'soon'          => $tasks->where('status', Task::STATUS_SOON)->count(),
+            'overdue'       => $overdue->count(),
+            'overdue_tasks' => $overdue,
+        ];
+    }
+
+    /**
+     * Tugas yang perlu DIINGATKAN (sumber data notifikasi):
+     * belum selesai DAN (sudah terlambat ATAU deadline <= H-{reminder_days}).
+     *
+     * Dihitung langsung dari data tugas, jadi notifikasi baru hilang
+     * setelah tugasnya ditandai selesai — tidak bisa sekadar diabaikan.
+     */
+    public function reminderTasks(): Collection
+    {
+        return $this->tasks()
+            ->with('course')
+            ->where('is_done', false)
+            ->where('deadline', '<=', now()->addDays($this->reminder_days ?? 2)->endOfDay())
+            ->orderBy('deadline')
+            ->get();
+    }
+
+    /** Inisial nama untuk avatar, mis. "Fhatan Rafsya Indarto" -> "FR". */
+    protected function initials(): Attribute
+    {
+        return Attribute::get(fn () => collect(preg_split('/\s+/', trim($this->name)))
+            ->take(2)
+            ->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)))
+            ->implode(''));
+    }
+
+    /** Mata kuliah milik mahasiswa ini. */
+    public function courses(): HasMany
+    {
+        return $this->hasMany(Course::class);
+    }
+
+    /** Semua tugas milik mahasiswa ini. */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class);
+    }
+}

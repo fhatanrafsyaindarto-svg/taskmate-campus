@@ -1,0 +1,39 @@
+<?php
+
+use App\Http\Controllers\CourseController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\TaskController;
+use Illuminate\Support\Facades\Route;
+
+// Halaman awal: landing page untuk pengunjung, langsung ke dashboard jika sudah login.
+Route::get('/', function () {
+    return auth()->check()
+        ? redirect()->route('dashboard')
+        : view('landing');
+})->name('home');
+
+Route::get('/dashboard', DashboardController::class)
+    ->middleware(['auth', 'verified'])->name('dashboard');
+
+Route::middleware('auth')->group(function () {
+    // Tugas: index, create, store, edit, update, destroy + tombol cepat "selesai"
+    Route::resource('tasks', TaskController::class)->except('show');
+    Route::patch('/tasks/{task}/toggle', [TaskController::class, 'toggle'])->name('tasks.toggle');
+
+    // Notifikasi pengingat deadline
+    Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifications.index');
+
+    // Mata kuliah
+    Route::resource('courses', CourseController::class)->only(['index', 'store', 'destroy']);
+
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
+    Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile/pengaturan', [SettingsController::class, 'update'])->name('settings.update');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+require __DIR__.'/auth.php';
