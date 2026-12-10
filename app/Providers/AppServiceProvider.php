@@ -26,8 +26,9 @@ class AppServiceProvider extends ServiceProvider
         // Nama hari & bulan dalam Bahasa Indonesia, mis. "Jumat, 12 Desember 2026"
         Carbon::setLocale(config('app.locale'));
 
-        // Saat online (production), semua link dibuat https:// agar tidak diblokir browser.
-        if ($this->app->environment('production')) {
+        // Kalau APP_URL memakai https:// (hosting dengan SSL), paksa semua link ikut https://
+        // agar CSS/JS tidak diblokir browser. Kalau masih http://, dibiarkan apa adanya.
+        if (str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');
         }
 

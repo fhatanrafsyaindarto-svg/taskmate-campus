@@ -91,43 +91,21 @@ php artisan test
 
 ---
 
-## Deploy Online (Railway)
+## Deploy Online (InfinityFree — hosting gratis)
 
-Railway otomatis mendeteksi Laravel (builder **Railpack**): menjalankan `composer install`,
-`npm run build`, lalu `php artisan migrate --force` setiap kali aplikasi di-deploy.
-Pengaturan tambahan ada di `railway.json` (health check ke `/up`).
+InfinityFree tidak punya terminal (tidak bisa `composer` / `php artisan`), jadi semua disiapkan
+di laptop lebih dulu:
 
-1. **Upload ke GitHub** — `.env` (berisi password lokal) otomatis TIDAK ikut karena ada di `.gitignore`.
-2. **railway.com** → *New Project* → *Deploy from GitHub repo* → pilih repo ini.
-3. Di kanvas project: **+ Create → Database → MySQL**.
-4. Klik service aplikasi → tab **Variables** → *Raw Editor*, isi:
+1. `composer install --no-dev` + `npm run build` di laptop.
+2. Isi folder `public/` → `htdocs/`; sisa kode Laravel → `htdocs/laravel/`
+   (dikunci `.htaccess` agar `.env` & kode tidak bisa dibuka dari browser).
+3. `htdocs/index.php` diarahkan ke `laravel/` dan memakai `usePublicPath(__DIR__)`.
+4. Tabel + akun demo diekspor ke file `.sql` (dibuat dari database sementara, tanpa data pribadi),
+   lalu di-*import* lewat phpMyAdmin InfinityFree.
+5. `.env` produksi: `APP_ENV=production`, `APP_DEBUG=false`, data MySQL dari panel InfinityFree.
 
-   ```env
-   APP_NAME="TaskMate Campus"
-   APP_ENV=production
-   APP_DEBUG=false
-   APP_KEY=base64:...            # hasil: php artisan key:generate --show
-   APP_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}
-   APP_LOCALE=id
-   APP_FALLBACK_LOCALE=en
-   APP_TIMEZONE=Asia/Jakarta
-   LOG_CHANNEL=stderr
-   DB_CONNECTION=mysql
-   DB_HOST=${{MySQL.MYSQLHOST}}
-   DB_PORT=${{MySQL.MYSQLPORT}}
-   DB_DATABASE=${{MySQL.MYSQLDATABASE}}
-   DB_USERNAME=${{MySQL.MYSQLUSER}}
-   DB_PASSWORD=${{MySQL.MYSQLPASSWORD}}
-   SESSION_DRIVER=database
-   CACHE_STORE=database
-   QUEUE_CONNECTION=database
-   ```
-
-5. Tab **Settings → Networking → Generate Domain** → dapat link `https://xxx.up.railway.app`.
-6. Akun demo dibuat otomatis oleh *pre-deploy command* di `railway.json`
-   (`migrate` + `db:seed`). Seeder aman diulang: kalau akun demo sudah ada, dilewati.
-
-Setiap `git push` ke GitHub, Railway otomatis deploy ulang versi terbaru.
+Kalau `APP_URL` memakai `https://`, aplikasi otomatis memaksa semua link ke https
+(lihat `AppServiceProvider`); kalau masih `http://`, dibiarkan.
 
 ---
 
