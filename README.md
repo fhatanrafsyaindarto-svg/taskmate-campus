@@ -27,6 +27,8 @@ Proyek mata kuliah **Computational Thinking** — Kelompok 5, Kelas B.
   dan **mode gelap**.
 - **Mata kuliah**: tambah dan hapus mata kuliah aktif.
 - **Tugas**: tambah, edit, hapus, tandai selesai (dengan chip pilihan cepat mata kuliah).
+- **Lampiran dokumen**: maks. 5 file per tugas, 10 MB per file (PDF, JPG, PNG, Word, Excel,
+  PowerPoint, TXT, ZIP). Disimpan di storage **privat** dan hanya bisa dibuka pemilik tugas.
 - **Prioritas otomatis**: tugas diurutkan berdasarkan deadline terdekat.
 - **Sisa hari & penanda status**: `Terlambat`, `Segera` (≤ 2 hari), `Aktif`, `Selesai`.
 - **Dashboard**: total tugas, persentase tepat waktu, tugas aktif, banner tugas terlambat,
@@ -121,9 +123,14 @@ lalu cache konfigurasi. Sebelum aplikasi dinyalakan, `railway.json` menjalankan
    SESSION_DRIVER=database
    CACHE_STORE=database
    QUEUE_CONNECTION=database
+   PHP_INI_SCAN_DIR=:/app/deploy/php
    ```
 
-5. **Settings → Networking → Generate Domain**, lalu **Redeploy**.
+   `PHP_INI_SCAN_DIR` membuat server membaca `deploy/php/uploads.ini` (batas upload 12 MB per file).
+
+5. **Volume untuk lampiran**: klik kanan service aplikasi → **Attach Volume** → mount path
+   `/app/storage/app/private`. Tanpa volume, file lampiran hilang setiap kali deploy ulang.
+6. **Settings → Networking → Generate Domain**, lalu **Redeploy**.
 
 Karena `APP_URL` memakai `https://`, `AppServiceProvider` memaksa semua link ke https,
 dan `bootstrap/app.php` mempercayai proxy Railway (`trustProxies`).
@@ -174,7 +181,8 @@ karena nilainya selalu berubah mengikuti waktu.
 | `app/Http/Controllers/NotificationController.php` | Halaman & pengaturan notifikasi |
 | `app/Providers/AppServiceProvider.php` | Data lonceng notifikasi untuk semua halaman (View Composer) |
 | `app/Listeners/QueueReminderPopup.php` | Menandai pop-up pengingat setelah login |
-| `app/Http/Requests/TaskRequest.php` | Validasi form tugas + cek hak akses |
+| `app/Http/Requests/TaskRequest.php` | Validasi form tugas + lampiran + cek hak akses |
+| `app/Models/TaskAttachment.php`, `AttachmentController.php` | Lampiran: aturan upload, buka/unduh, hapus |
 | `app/Policies/TaskPolicy.php`, `CoursePolicy.php` | Hak akses: hanya pemilik data |
 | `database/migrations/` | Struktur tabel |
 | `database/seeders/DatabaseSeeder.php` | Data demo |

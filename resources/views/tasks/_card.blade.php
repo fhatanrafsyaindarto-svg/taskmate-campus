@@ -39,6 +39,11 @@
                 <div class="small text-secondary mt-1">
                     <i class="bi bi-calendar-event"></i>
                     {{ $task->deadline->translatedFormat('l, d M Y · H:i') }}
+                    @if (($task->attachments_count ?? 0) > 0)
+                        <span class="ms-2 text-nowrap" title="Lampiran" data-testid="attachment-count">
+                            <i class="bi bi-paperclip"></i> {{ $task->attachments_count }} lampiran
+                        </span>
+                    @endif
                 </div>
 
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">

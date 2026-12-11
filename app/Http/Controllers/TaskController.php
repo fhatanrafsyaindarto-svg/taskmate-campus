@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\TaskRequest;
 use App\Models\Task;
+use App\Models\TaskAttachment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -21,6 +22,7 @@ class TaskController extends Controller
 
         $tasks = $request->user()->tasks()
             ->with('course')
+            ->withCount('attachments')
             ->search($filters['q'] ?? null)
             ->forCourse($filters['course'] ?? null)
             ->sortedBy($request->user()->task_sort)   // default: Aturan #1, deadline terdekat dulu
@@ -56,9 +58,10 @@ class TaskController extends Controller
     public function store(TaskRequest $request): RedirectResponse
     {
         // Dibuat lewat relasi -> user_id otomatis milik mahasiswa yang login.
-        $task = $request->user()->tasks()->make($request->safe()->except('is_done'));
+        $task = $request->user()->tasks()->make($request->safe()->except(['is_done', 'attachments']));
         $task->markDone($request->boolean('is_done'));
         $task->save();
+        $this->storeAttachments($request, $task);
 
         return redirect()->route('tasks.index')
             ->with('success', "Tugas \"{$task->title}\" berhasil ditambahkan.");
@@ -70,7 +73,7 @@ class TaskController extends Controller
         Gate::authorize('update', $task);
 
         return view('tasks.edit', [
-            'task'    => $task,
+            'task'    => $task->load('attachments'),
             'courses' => $request->user()->courses()->orderBy('name')->get(),
         ]);
     }
@@ -79,9 +82,10 @@ class TaskController extends Controller
     public function update(TaskRequest $request, Task $task): RedirectResponse
     {
         // Hak akses sudah dicek di TaskRequest::authorize()
-        $task->fill($request->safe()->except('is_done'));
+        $task->fill($request->safe()->except(['is_done', 'attachments']));
         $task->markDone($request->boolean('is_done'));
         $task->save();
+        $this->storeAttachments($request, $task);
 
         return redirect()->route('tasks.index')
             ->with('success', "Tugas \"{$task->title}\" berhasil diperbarui.");
@@ -96,6 +100,22 @@ class TaskController extends Controller
 
         return redirect()->route('tasks.index')
             ->with('success', "Tugas \"{$task->title}\" berhasil dihapus.");
+    }
+
+    /**
+     * Simpan file lampiran yang di-upload ke storage PRIVAT (storage/app/private),
+     * dengan nama acak agar tidak bisa ditebak. Nama asli disimpan di database.
+     */
+    private function storeAttachments(TaskRequest $request, Task $task): void
+    {
+        foreach ($request->file('attachments', []) as $file) {
+            $task->attachments()->create([
+                'original_name' => mb_substr(basename($file->getClientOriginalName()), 0, 255),
+                'path'          => $file->store(TaskAttachment::directoryFor($task), 'local'),
+                'mime_type'     => $file->getMimeType(),
+                'size'          => $file->getSize(),
+            ]);
+        }
     }
 
     /** Tombol cepat: tandai selesai / batalkan selesai. */

@@ -57,6 +57,62 @@
     <x-input-error :messages="$errors->get('description')" />
 </div>
 
+{{-- Lampiran dokumen (opsional) --}}
+@php
+    $existingAttachments = $task->exists ? $task->attachments : collect();
+    $remainingSlots = \App\Models\TaskAttachment::MAX_FILES - $existingAttachments->count();
+    $acceptList = collect(\App\Models\TaskAttachment::EXTENSIONS)->map(fn ($ext) => ".{$ext}")->implode(',');
+@endphp
+<div class="mb-3">
+    <label for="attachments" class="form-label">
+        Lampiran <span class="text-secondary small">(opsional)</span>
+    </label>
+
+    @if ($existingAttachments->isNotEmpty())
+        <ul class="list-group mb-2" data-testid="attachment-list">
+            @foreach ($existingAttachments as $attachment)
+                <li class="list-group-item d-flex align-items-center gap-2 py-2">
+                    <i class="bi {{ $attachment->icon }} fs-5"></i>
+                    <div class="flex-grow-1 min-w-0">
+                        <a href="{{ route('attachments.show', $attachment) }}" target="_blank" rel="noopener"
+                           class="d-block text-truncate small fw-semibold">{{ $attachment->original_name }}</a>
+                        <span class="small text-secondary">{{ $attachment->readable_size }}</span>
+                    </div>
+                    <a href="{{ route('attachments.show', $attachment) }}" target="_blank" rel="noopener"
+                       class="btn btn-sm btn-light border" title="{{ $attachment->isInline() ? 'Lihat' : 'Unduh' }}">
+                        <i class="bi {{ $attachment->isInline() ? 'bi-eye' : 'bi-download' }}"></i>
+                    </a>
+                    <button type="button" class="btn btn-sm btn-light border text-danger" title="Hapus lampiran"
+                            data-confirm-delete
+                            data-action="{{ route('attachments.destroy', $attachment) }}"
+                            data-message="Lampiran &quot;{{ $attachment->original_name }}&quot; akan dihapus permanen.">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </li>
+            @endforeach
+        </ul>
+    @endif
+
+    @if ($remainingSlots > 0)
+        <input id="attachments" type="file" name="attachments[]" multiple
+               accept="{{ $acceptList }}"
+               data-attachment-input
+               data-max-files="{{ $remainingSlots }}"
+               data-max-size="{{ \App\Models\TaskAttachment::MAX_SIZE_KB * 1024 }}"
+               class="form-control @error('attachments') is-invalid @enderror @error('attachments.*') is-invalid @enderror">
+        <ul class="list-unstyled small mt-2 mb-0" data-attachment-preview></ul>
+        <div class="form-text">
+            PDF, JPG, PNG, Word, Excel, PowerPoint, TXT, atau ZIP. Maks. 10 MB per file,
+            {{ $existingAttachments->isEmpty() ? 'maks. '.\App\Models\TaskAttachment::MAX_FILES.' file' : "bisa menambah {$remainingSlots} file lagi" }}.
+        </div>
+    @else
+        <div class="form-text">Sudah {{ \App\Models\TaskAttachment::MAX_FILES }} lampiran (batas maksimal). Hapus salah satu untuk menambah yang baru.</div>
+    @endif
+
+    <x-input-error :messages="$errors->get('attachments')" />
+    <x-input-error :messages="collect($errors->get('attachments.*'))->flatten()->all()" />
+</div>
+
 <div class="card border bg-light mb-4">
     <div class="card-body py-2">
         <div class="form-check">

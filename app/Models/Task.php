@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Tugas kuliah.
@@ -67,6 +69,18 @@ class Task extends Model
     public function course(): BelongsTo
     {
         return $this->belongsTo(Course::class);
+    }
+
+    /** Lampiran dokumen (PDF, gambar, Word, dll). */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(TaskAttachment::class)->orderBy('id');
+    }
+
+    protected static function booted(): void
+    {
+        // Tugas dihapus -> folder lampirannya ikut dihapus (data lampiran terhapus lewat cascade).
+        static::deleting(fn (Task $task) => Storage::disk('local')->deleteDirectory(TaskAttachment::directoryFor($task)));
     }
 
     // ---------------------------------------------------------------

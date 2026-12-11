@@ -50,6 +50,53 @@ document.addEventListener('change', (event) => {
 document.querySelectorAll('select[data-course-select]').forEach(highlightCourseChips);
 
 /**
+ * Input lampiran di form tugas: tampilkan nama & ukuran file yang dipilih,
+ * dan beri peringatan lebih awal jika terlalu besar / terlalu banyak.
+ * (Pemeriksaan sebenarnya tetap dilakukan di server.)
+ * <input type="file" data-attachment-input data-max-files="5" data-max-size="10485760">
+ */
+function formatSize(bytes) {
+    return bytes >= 1048576
+        ? `${(bytes / 1048576).toFixed(1).replace('.', ',')} MB`
+        : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+document.addEventListener('change', (event) => {
+    const input = event.target.closest('input[data-attachment-input]');
+    if (!input) return;
+
+    const preview = input.parentElement.querySelector('[data-attachment-preview]');
+    const maxFiles = Number(input.dataset.maxFiles);
+    const maxSize = Number(input.dataset.maxSize);
+    const files = Array.from(input.files);
+    let hasError = files.length > maxFiles;
+
+    preview.replaceChildren();
+
+    files.forEach((file) => {
+        const tooBig = file.size > maxSize;
+        hasError ||= tooBig;
+
+        const item = document.createElement('li');
+        item.className = tooBig ? 'text-danger' : 'text-secondary';
+        const icon = document.createElement('i');
+        icon.className = `bi ${tooBig ? 'bi-exclamation-triangle' : 'bi-paperclip'} me-1`;
+        // textContent = nama file ditampilkan sebagai teks biasa (aman, bukan HTML)
+        item.append(icon, `${file.name} (${formatSize(file.size)})${tooBig ? ' — lebih dari 10 MB' : ''}`);
+        preview.append(item);
+    });
+
+    if (files.length > maxFiles) {
+        const item = document.createElement('li');
+        item.className = 'text-danger';
+        item.textContent = `Terlalu banyak file: maksimal ${maxFiles} file.`;
+        preview.append(item);
+    }
+
+    input.classList.toggle('is-invalid', hasError);
+});
+
+/**
  * Form yang tersimpan otomatis setiap kali ada perubahan (kartu Pengaturan Aplikasi).
  * <form data-autosubmit>
  */

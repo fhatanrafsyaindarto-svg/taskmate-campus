@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
@@ -22,6 +23,10 @@ Route::middleware('auth')->group(function () {
     // Tugas: index, create, store, edit, update, destroy + tombol cepat "selesai"
     Route::resource('tasks', TaskController::class)->except('show');
     Route::patch('/tasks/{task}/toggle', [TaskController::class, 'toggle'])->name('tasks.toggle');
+
+    // Lampiran tugas: buka/unduh & hapus (hanya pemilik tugas)
+    Route::get('/lampiran/{attachment}', [AttachmentController::class, 'show'])->name('attachments.show');
+    Route::delete('/lampiran/{attachment}', [AttachmentController::class, 'destroy'])->name('attachments.destroy');
 
     // Notifikasi pengingat deadline
     Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifications.index');

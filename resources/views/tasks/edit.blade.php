@@ -13,7 +13,7 @@
                 <i class="bi bi-clock-history"></i> Terakhir diubah: {{ $task->updated_at->translatedFormat('l, d F Y · H:i') }} WIB
             </p>
 
-            <form method="POST" action="{{ route('tasks.update', $task) }}">
+            <form method="POST" action="{{ route('tasks.update', $task) }}" enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
                 @include('tasks._form')

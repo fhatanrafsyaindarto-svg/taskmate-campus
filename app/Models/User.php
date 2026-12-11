@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 
 class User extends Authenticatable
 {
@@ -61,6 +62,12 @@ class User extends Authenticatable
         'remember_token',
     ];
 
+    protected static function booted(): void
+    {
+        // Akun dihapus -> semua file lampiran milik akun ini ikut dihapus.
+        static::deleting(fn (User $user) => Storage::disk('local')->deleteDirectory("attachments/{$user->id}"));
+    }
+
     /**
      * Get the attributes that should be cast.
      *
@@ -84,7 +91,7 @@ class User extends Authenticatable
      */
     public function taskStats(): array
     {
-        $tasks   = $this->tasks()->with('course')->priority()->get();
+        $tasks   = $this->tasks()->with('course')->withCount('attachments')->priority()->get();
         $total   = $tasks->count();
         $done    = $tasks->where('is_done', true)->count();
         $onTime  = $tasks->where('finished_on_time', true)->count();
@@ -115,6 +122,7 @@ class User extends Authenticatable
     {
         return $this->tasks()
             ->with('course')
+            ->withCount('attachments')
             ->where('is_done', false)
             ->where('deadline', '<=', now()->addDays($this->reminder_days ?? 2)->endOfDay())
             ->orderBy('deadline')
