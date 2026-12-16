@@ -32,6 +32,9 @@ class User extends Authenticatable
         'task_sort',
         'show_summary',
         'theme',
+        'whatsapp_number',
+        'whatsapp_reminder',
+        'whatsapp_hour',
         'email',
         'password',
     ];
@@ -50,6 +53,8 @@ class User extends Authenticatable
         'task_sort'      => 'deadline',
         'show_summary'   => true,
         'theme'          => 'light',
+        'whatsapp_reminder' => false,
+        'whatsapp_hour'     => 7,
     ];
 
     /**
@@ -60,6 +65,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'whatsapp_number',   // data pribadi
     ];
 
     protected static function booted(): void
@@ -82,7 +88,43 @@ class User extends Authenticatable
             'reminder_days' => 'integer',
             'reminder_popup' => 'boolean',
             'show_summary' => 'boolean',
+            'whatsapp_reminder' => 'boolean',
+            'whatsapp_hour' => 'integer',
         ];
+    }
+
+    // ---------------------------------------------------------------
+    // Pengingat WhatsApp
+    // ---------------------------------------------------------------
+
+    /**
+     * Seragamkan nomor WA ke format internasional tanpa "+" (yang dipakai Fonnte).
+     *   "0812-3456-7890"   -> "6281234567890"
+     *   "+62 812 3456 7890" -> "6281234567890"
+     *   "81234567890"      -> "6281234567890"
+     * Kosong -> null. Hasil yang tidak masuk akal tetap dikembalikan, lalu ditolak validasi.
+     */
+    public static function normalizeWhatsapp(?string $number): ?string
+    {
+        $typed = trim((string) $number);
+        $digits = preg_replace('/\D+/', '', $typed);
+
+        return match (true) {
+            $typed === ''               => null,
+            $digits === ''              => $typed,   // isinya huruf semua -> biar ditolak validasi
+
+            str_starts_with($digits, '0') => '62' . substr($digits, 1),
+            str_starts_with($digits, '8') => '62' . $digits,
+            default                     => $digits,
+        };
+    }
+
+    /** Nomor WA untuk ditampilkan dengan format lokal, mis. "081234567890". */
+    protected function whatsappLocal(): Attribute
+    {
+        return Attribute::get(fn () => $this->whatsapp_number
+            ? '0' . substr($this->whatsapp_number, 2)
+            : null);
     }
 
     /**

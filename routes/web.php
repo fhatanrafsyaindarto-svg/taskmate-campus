@@ -7,6 +7,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\WhatsAppSettingsController;
 use Illuminate\Support\Facades\Route;
 
 // Halaman awal: landing page untuk pengunjung, langsung ke dashboard jika sudah login.
@@ -37,6 +38,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile/pengaturan', [SettingsController::class, 'update'])->name('settings.update');
+    Route::patch('/profile/whatsapp', [WhatsAppSettingsController::class, 'update'])->name('whatsapp.update');
+    // Pesan uji: maks. 3 kali per menit per akun, agar tidak bisa dipakai untuk spam.
+    Route::post('/profile/whatsapp/uji', [WhatsAppSettingsController::class, 'test'])
+        ->middleware('throttle:3,1')->name('whatsapp.test');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });

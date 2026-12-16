@@ -42,6 +42,11 @@ Proyek mata kuliah **Computational Thinking** — Kelompok 5, Kelas B.
   pengingat sekali setelah login, dan halaman Notifikasi (Terlambat → Hari ini → Besok → 2–3 hari lagi).
   Bisa diatur di Profil: mulai diingatkan **H-1 / H-2 / H-3**, dan pop-up **aktif / nonaktif**.
   Notifikasi baru hilang setelah tugasnya ditandai selesai.
+- **Pengingat WhatsApp** (Profil → kartu Pengingat WhatsApp): mahasiswa mengisi nomor WA,
+  memilih jam kirim, dan menyalakan saklar. Setiap jam, aplikasi mengirim **satu pesan ringkasan**
+  berisi tugas belum selesai yang deadline-nya **H-1** dan **H-2**, lewat gateway
+  [Fonnte](https://fonnte.com). Ada tombol **Kirim Pesan Uji**. Satu tugas tidak pernah diingatkan
+  dua kali di hari yang sama, dan pengiriman yang gagal dicoba lagi pada jam berikutnya.
 - **Keamanan data**: setiap mahasiswa hanya bisa melihat dan mengubah datanya sendiri.
 
 ---
@@ -128,6 +133,7 @@ lalu cache konfigurasi. Sebelum aplikasi dinyalakan, `railway.json` menjalankan
    CACHE_STORE=database
    QUEUE_CONNECTION=database
    PHP_INI_SCAN_DIR=:/app/deploy/php
+   FONNTE_TOKEN=...              # token device dari fonnte.com (Pengingat WhatsApp)
    ```
 
    `PHP_INI_SCAN_DIR` membuat server membaca `deploy/php/uploads.ini` (batas upload 12 MB per file).
@@ -139,6 +145,49 @@ lalu cache konfigurasi. Sebelum aplikasi dinyalakan, `railway.json` menjalankan
 Karena `APP_URL` memakai `https://`, `AppServiceProvider` memaksa semua link ke https,
 dan `bootstrap/app.php` mempercayai proxy Railway (`trustProxies`).
 Setiap `git push`, Railway otomatis deploy ulang.
+
+### Cron Service untuk Pengingat WhatsApp
+
+Pengingat WhatsApp butuh "jam weker" yang menjalankan `php artisan reminders:whatsapp` setiap jam.
+Di Railway ini dibuat sebagai **service kedua** dari repo yang sama, yang hanya hidup beberapa detik
+setiap jam lalu mati lagi.
+
+1. Di project Railway: **+ Create → GitHub Repo →** pilih repo `taskmate-campus` lagi.
+   Ganti nama service baru ini menjadi `pengingat-wa` (klik nama service).
+2. Service `pengingat-wa` → **Settings → Config-as-code → Railway Config File** → isi
+   `/railway.cron.json`. File ini mengatur: perintah `php artisan reminders:whatsapp`,
+   jadwal `0 * * * *` (setiap jam, menit ke-0), tanpa restart otomatis.
+3. Service `pengingat-wa` → **Variables → Raw Editor**, isi dengan *reference variable*
+   (nilainya mengikuti service aplikasi, jadi tidak perlu disalin ulang jika berubah):
+
+   ```env
+   APP_NAME="TaskMate Campus"
+   APP_ENV=production
+   APP_DEBUG=false
+   APP_KEY=${{taskmate-campus.APP_KEY}}
+   APP_URL=https://${{taskmate-campus.RAILWAY_PUBLIC_DOMAIN}}
+   APP_LOCALE=id
+   APP_TIMEZONE=Asia/Jakarta
+   LOG_CHANNEL=stderr
+   DB_CONNECTION=mysql
+   DB_HOST=${{MySQL.MYSQLHOST}}
+   DB_PORT=${{MySQL.MYSQLPORT}}
+   DB_DATABASE=${{MySQL.MYSQLDATABASE}}
+   DB_USERNAME=${{MySQL.MYSQLUSER}}
+   DB_PASSWORD=${{MySQL.MYSQLPASSWORD}}
+   CACHE_STORE=database
+   FONNTE_TOKEN=${{taskmate-campus.FONNTE_TOKEN}}
+   ```
+
+   `taskmate-campus` adalah nama service aplikasi web; sesuaikan jika namanya berbeda.
+   `APP_URL` harus alamat web aplikasi, karena dipakai untuk link "Buka TaskMate" di pesan WA.
+4. Klik **Deploy**. Cron Railway memakai jam **UTC**, tetapi tidak masalah: perintah berjalan
+   setiap jam, dan perbandingan "jam kirim sudah tiba?" dilakukan Laravel dalam WIB.
+5. Cek di tab **Deployments** service `pengingat-wa` → **View logs**. Setiap jam akan muncul baris
+   seperti `Terkirim: 1 · Tidak ada tugas H-2/H-1: 3 · Gagal: 0`.
+
+Di laptop, jadwal yang sama bisa dijalankan dengan `php artisan schedule:work`
+(lihat `routes/console.php`), atau sekali jalan dengan `php artisan reminders:whatsapp`.
 
 ---
 
@@ -158,6 +207,7 @@ Setiap `git push`, Railway otomatis deploy ulang.
 | **Responsible AI** — Perlindungan data pribadi | Login (Breeze), `TaskPolicy`, `CoursePolicy` |
 | **AI Card: Workflow Creation** — Alur pengingat deadline otomatis | `User::reminderTasks()` + lonceng & pop-up notifikasi |
 | **Responsible AI** — Pengaturan waktu & frekuensi notifikasi | Pengaturan Notifikasi di Profil (`reminder_days`, `reminder_popup`) |
+| **Pengingat WhatsApp H-2 & H-1** — Algoritma 4 langkah: siapa → tugas apa → susun pesan → kirim & catat | `WhatsAppReminder::run()`, memakai ulang Aturan #2 (`days_left`) dan #3 (`is_done`) |
 | **Rekomendasi Sumber Belajar** — Dekomposisi → Abstraksi → Pola → Algoritma | `LearningSources::keywordFor()` (judul → kata kunci) + `LearningSources::for()` (kata kunci → tautan) |
 
 Logika status (algoritma) di `app/Models/Task.php`:
@@ -188,6 +238,11 @@ karena nilainya selalu berubah mengikuti waktu.
 | `app/Listeners/QueueReminderPopup.php` | Menandai pop-up pengingat setelah login |
 | `app/Http/Requests/TaskRequest.php` | Validasi form tugas + lampiran + cek hak akses |
 | `app/Models/TaskAttachment.php`, `AttachmentController.php` | Lampiran: aturan upload, buka/unduh, hapus |
+| `app/Services/WhatsAppReminder.php` | Pengingat WhatsApp H-2 & H-1: siapa dikirimi, tugas apa, isi pesan |
+| `app/Services/WhatsAppSender.php` | Jembatan ke API Fonnte (kirim pesan WA) |
+| `app/Console/Commands/SendWhatsAppReminders.php` | Perintah `php artisan reminders:whatsapp` (dijalankan tiap jam) |
+| `app/Http/Controllers/WhatsAppSettingsController.php` | Simpan nomor/jam/saklar WA + tombol Kirim Pesan Uji |
+| `railway.cron.json` | Konfigurasi Cron Service Railway untuk pengingat WhatsApp |
 | `app/Support/LearningSources.php` | Rekomendasi Sumber Belajar (aturan kata kunci + daftar situs) |
 | `app/Policies/TaskPolicy.php`, `CoursePolicy.php` | Hak akses: hanya pemilik data |
 | `database/migrations/` | Struktur tabel |

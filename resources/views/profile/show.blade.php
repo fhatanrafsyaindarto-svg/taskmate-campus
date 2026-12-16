@@ -172,6 +172,86 @@
         </div>
     </section>
 
+    {{-- ============ Pengingat WhatsApp ============ --}}
+    @php $waErrors = $errors->whatsapp; @endphp
+    <section id="whatsapp" class="card border-0 mb-3">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                <h2 class="h6 fw-semibold mb-0"><i class="bi bi-whatsapp text-success me-1"></i> Pengingat WhatsApp</h2>
+                @if ($user->whatsapp_reminder)
+                    <span class="badge rounded-pill text-bg-success" data-testid="wa-status">Aktif</span>
+                @else
+                    <span class="badge rounded-pill text-bg-light border text-secondary" data-testid="wa-status">Nonaktif</span>
+                @endif
+            </div>
+            <p class="small text-secondary mb-3">
+                Pesan dikirim <strong>H-2</strong> dan <strong>H-1</strong> sebelum deadline,
+                berisi tugas yang belum selesai. Tugas yang sudah selesai tidak diingatkan.
+            </p>
+
+            <form method="POST" action="{{ route('whatsapp.update') }}">
+                @csrf
+                @method('PATCH')
+
+                <div class="mb-3">
+                    <label for="whatsapp_number" class="form-label small fw-medium">Nomor WhatsApp</label>
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text"><i class="bi bi-phone"></i></span>
+                        <input id="whatsapp_number" type="tel" name="whatsapp_number" inputmode="tel" maxlength="20"
+                               value="{{ $waErrors->any() ? old('whatsapp_number') : $user->whatsapp_local }}"
+                               placeholder="081234567890" autocomplete="tel"
+                               class="form-control {{ $waErrors->has('whatsapp_number') ? 'is-invalid' : '' }}">
+                    </div>
+                    <x-input-error :messages="$waErrors->get('whatsapp_number')" />
+                </div>
+
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <div class="flex-grow-1">
+                        <label for="whatsapp_hour" class="small fw-medium d-block">Jam Kirim</label>
+                        <div class="small text-secondary">Waktu Indonesia Barat (WIB)</div>
+                    </div>
+                    <select id="whatsapp_hour" name="whatsapp_hour" class="form-select form-select-sm" style="width:auto;">
+                        @foreach (range(0, 23) as $hour)
+                            <option value="{{ $hour }}" @selected((int) ($waErrors->any() ? old('whatsapp_hour') : $user->whatsapp_hour) === $hour)>
+                                {{ sprintf('%02d.00', $hour) }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <x-input-error :messages="$waErrors->get('whatsapp_hour')" />
+
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <div class="flex-grow-1">
+                        <label for="whatsapp_reminder" class="small fw-medium d-block">Kirim Pengingat ke WhatsApp</label>
+                        <div class="small text-secondary">Bisa dimatikan kapan saja</div>
+                    </div>
+                    <div class="form-check form-switch fs-5 mb-0">
+                        <input type="hidden" name="whatsapp_reminder" value="0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="whatsapp_reminder" name="whatsapp_reminder" value="1"
+                               @checked($waErrors->any() ? old('whatsapp_reminder') : $user->whatsapp_reminder)>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-success btn-sm w-100">
+                    <i class="bi bi-check2-circle me-1"></i> Simpan Pengaturan WhatsApp
+                </button>
+            </form>
+
+            {{-- Form terpisah (form tidak boleh bersarang di dalam form lain) --}}
+            <form method="POST" action="{{ route('whatsapp.test') }}" class="mt-2">
+                @csrf
+                <button type="submit" class="btn btn-outline-success btn-sm w-100" @disabled(! $user->whatsapp_number)
+                        @unless ($user->whatsapp_number) title="Simpan nomor WhatsApp dulu" @endunless>
+                    <i class="bi bi-send me-1"></i> Kirim Pesan Uji
+                </button>
+            </form>
+
+            <p class="small text-secondary mt-2 mb-0">
+                <i class="bi bi-shield-lock"></i> Nomormu hanya dipakai untuk mengirim pengingat dan tidak ditampilkan ke orang lain.
+            </p>
+        </div>
+    </section>
+
     {{-- ============ Keluar ============ --}}
     <form method="POST" action="{{ route('logout') }}" class="mb-3">
         @csrf
