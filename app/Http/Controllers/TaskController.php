@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\TaskRequest;
 use App\Models\Task;
 use App\Models\TaskAttachment;
+use App\Support\LearningSources;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -65,6 +66,31 @@ class TaskController extends Controller
 
         return redirect()->route('tasks.index')
             ->with('success', "Tugas \"{$task->title}\" berhasil ditambahkan.");
+    }
+
+    /**
+     * Halaman detail tugas + Rekomendasi Sumber Belajar.
+     * Kata kunci otomatis diambil dari judul tugas, tetapi bisa diganti
+     * mahasiswa lewat kolom pencarian (?q=...).
+     */
+    public function show(Request $request, Task $task): View
+    {
+        Gate::authorize('view', $task);
+
+        $task->load(['course', 'attachments']);
+
+        $autoKeyword = LearningSources::keywordFor($task);
+        $custom = $request->query('q');
+        $keyword = is_string($custom) && trim($custom) !== ''
+            ? mb_substr(trim($custom), 0, 150)
+            : $autoKeyword;
+
+        return view('tasks.show', [
+            'task'        => $task,
+            'keyword'     => $keyword,
+            'autoKeyword' => $autoKeyword,
+            'sources'     => LearningSources::for($keyword),
+        ]);
     }
 
     /** Form edit tugas. */

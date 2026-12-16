@@ -29,6 +29,10 @@ Proyek mata kuliah **Computational Thinking** — Kelompok 5, Kelas B.
 - **Tugas**: tambah, edit, hapus, tandai selesai (dengan chip pilihan cepat mata kuliah).
 - **Lampiran dokumen**: maks. 5 file per tugas, 10 MB per file (PDF, JPG, PNG, Word, Excel,
   PowerPoint, TXT, ZIP). Disimpan di storage **privat** dan hanya bisa dibuka pemilik tugas.
+- **Halaman Detail Tugas + Rekomendasi Sumber Belajar** (klik judul tugas): tombol pencarian
+  ke Google Scholar, Garuda, Wikipedia, YouTube, dan Google Books. Kata kunci diambil otomatis
+  dari judul tugas (kata umum seperti "Makalah", "Pertemuan 5" dibuang) dan bisa diganti sendiri.
+  Tanpa AI dan tanpa API: murni aturan.
 - **Prioritas otomatis**: tugas diurutkan berdasarkan deadline terdekat.
 - **Sisa hari & penanda status**: `Terlambat`, `Segera` (≤ 2 hari), `Aktif`, `Selesai`.
 - **Dashboard**: total tugas, persentase tepat waktu, tugas aktif, banner tugas terlambat,
@@ -154,6 +158,7 @@ Setiap `git push`, Railway otomatis deploy ulang.
 | **Responsible AI** — Perlindungan data pribadi | Login (Breeze), `TaskPolicy`, `CoursePolicy` |
 | **AI Card: Workflow Creation** — Alur pengingat deadline otomatis | `User::reminderTasks()` + lonceng & pop-up notifikasi |
 | **Responsible AI** — Pengaturan waktu & frekuensi notifikasi | Pengaturan Notifikasi di Profil (`reminder_days`, `reminder_popup`) |
+| **Rekomendasi Sumber Belajar** — Dekomposisi → Abstraksi → Pola → Algoritma | `LearningSources::keywordFor()` (judul → kata kunci) + `LearningSources::for()` (kata kunci → tautan) |
 
 Logika status (algoritma) di `app/Models/Task.php`:
 
@@ -183,6 +188,7 @@ karena nilainya selalu berubah mengikuti waktu.
 | `app/Listeners/QueueReminderPopup.php` | Menandai pop-up pengingat setelah login |
 | `app/Http/Requests/TaskRequest.php` | Validasi form tugas + lampiran + cek hak akses |
 | `app/Models/TaskAttachment.php`, `AttachmentController.php` | Lampiran: aturan upload, buka/unduh, hapus |
+| `app/Support/LearningSources.php` | Rekomendasi Sumber Belajar (aturan kata kunci + daftar situs) |
 | `app/Policies/TaskPolicy.php`, `CoursePolicy.php` | Hak akses: hanya pemilik data |
 | `database/migrations/` | Struktur tabel |
 | `database/seeders/DatabaseSeeder.php` | Data demo |

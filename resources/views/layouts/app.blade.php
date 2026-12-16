@@ -17,7 +17,7 @@
     // Menu navigasi: dipakai bersama oleh sidebar (laptop) dan navbar bawah (HP/tablet).
     $menu = [
         ['route' => 'dashboard',           'active' => ['dashboard'],                'icon' => 'bi-grid-1x2',        'label' => 'Dashboard',   'short' => 'Dashboard'],
-        ['route' => 'tasks.index',         'active' => ['tasks.index', 'tasks.edit'], 'icon' => 'bi-list-check',     'label' => 'Daftar Tugas', 'short' => 'Tugas'],
+        ['route' => 'tasks.index',         'active' => ['tasks.index', 'tasks.show', 'tasks.edit'],'icon' => 'bi-list-check',     'label' => 'Daftar Tugas', 'short' => 'Tugas'],
         ['route' => 'tasks.create',        'active' => ['tasks.create'],             'icon' => 'bi-plus-lg',         'label' => 'Tambah Tugas', 'short' => 'Tambah', 'add' => true],
         ['route' => 'courses.index',       'active' => ['courses.*'],                'icon' => 'bi-journal-bookmark', 'label' => 'Mata Kuliah', 'short' => 'Matkul'],
         ['route' => 'notifications.index', 'active' => ['notifications.*'],          'icon' => 'bi-bell',            'label' => 'Notifikasi',  'short' => null],
@@ -104,7 +104,7 @@
                         <span class="small text-secondary">{{ $reminders->count() }} pengingat</span>
                     </div>
                     @forelse ($reminders->take(5) as $reminder)
-                        <a href="{{ route('tasks.edit', $reminder) }}" class="dropdown-item py-2 border-bottom text-wrap">
+                        <a href="{{ route('tasks.show', $reminder) }}" class="dropdown-item py-2 border-bottom text-wrap">
                             <div class="d-flex gap-2">
                                 <i class="bi {{ $reminder->status_style['icon'] }} text-{{ $reminder->status_style['color'] }}"></i>
                                 <div class="min-w-0">

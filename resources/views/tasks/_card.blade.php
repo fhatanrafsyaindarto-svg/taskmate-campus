@@ -28,9 +28,10 @@
 
             <div class="flex-grow-1 min-w-0">
                 <div class="d-flex justify-content-between align-items-start gap-2">
-                    <div class="fw-semibold text-break {{ $task->is_done ? 'text-decoration-line-through text-secondary' : '' }}">
+                    <a href="{{ route('tasks.show', $task) }}" title="Lihat detail & sumber belajar"
+                       class="fw-semibold text-break text-reset text-decoration-none {{ $task->is_done ? 'text-decoration-line-through text-secondary' : '' }}">
                         {{ $task->title }}
-                    </div>
+                    </a>
                     <x-status-badge :task="$task" class="flex-shrink-0" />
                 </div>
 

@@ -20,8 +20,8 @@ Route::get('/dashboard', DashboardController::class)
     ->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
-    // Tugas: index, create, store, edit, update, destroy + tombol cepat "selesai"
-    Route::resource('tasks', TaskController::class)->except('show');
+    // Tugas: index, create, store, show (detail + sumber belajar), edit, update, destroy + tombol cepat "selesai"
+    Route::resource('tasks', TaskController::class);
     Route::patch('/tasks/{task}/toggle', [TaskController::class, 'toggle'])->name('tasks.toggle');
 
     // Lampiran tugas: buka/unduh & hapus (hanya pemilik tugas)
