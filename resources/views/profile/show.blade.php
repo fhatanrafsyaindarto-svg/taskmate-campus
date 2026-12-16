@@ -185,8 +185,8 @@
                 @endif
             </div>
             <p class="small text-secondary mb-3">
-                Satu pesan ringkasan berisi tugas yang belum selesai, dikirim pada hari yang kamu pilih
-                sebelum deadline. Tugas yang sudah selesai tidak diingatkan.
+                Pesan dikirim <strong>H-2</strong> dan <strong>H-1</strong> sebelum deadline,
+                berisi tugas yang belum selesai. Tugas yang sudah selesai tidak diingatkan.
             </p>
 
             <form method="POST" action="{{ route('whatsapp.update') }}">
@@ -219,27 +219,6 @@
                     </select>
                 </div>
                 <x-input-error :messages="$waErrors->get('whatsapp_hour')" />
-
-                @php
-                    $checkedDays = $waErrors->any()
-                        ? array_map('intval', (array) old('whatsapp_days', []))
-                        : $user->whatsapp_days;
-                @endphp
-                <fieldset class="mb-3">
-                    <legend class="small fw-medium mb-1 fs-6">Ingatkan saya pada</legend>
-                    <div class="d-flex flex-wrap gap-2" data-testid="wa-days">
-                        @foreach (\App\Models\User::WHATSAPP_DAY_OPTIONS as $day => $label)
-                            <input type="checkbox" class="btn-check" name="whatsapp_days[]" value="{{ $day }}"
-                                   id="whatsapp_day_{{ $day }}" autocomplete="off" @checked(in_array($day, $checkedDays, true))>
-                            <label class="btn btn-sm btn-outline-success" for="whatsapp_day_{{ $day }}">{{ $label }}</label>
-                        @endforeach
-                    </div>
-                    <div class="form-text">
-                        Hari-H hanya dikirim jika deadline belum lewat saat jam kirim. Pilih jam pagi jika memakai Hari-H.
-                    </div>
-                    <x-input-error :messages="$waErrors->get('whatsapp_days')" />
-                    <x-input-error :messages="collect($waErrors->get('whatsapp_days.*'))->flatten()->all()" />
-                </fieldset>
 
                 <div class="d-flex align-items-center gap-2 mb-3">
                     <div class="flex-grow-1">

@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Services\WhatsAppSender;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 /**
  * Menyimpan kartu "Pengingat WhatsApp" di halaman Profil:
@@ -27,28 +26,19 @@ class WhatsAppSettingsController extends Controller
             'whatsapp_number'   => ['nullable', 'regex:/^628\d{7,11}$/', 'required_if_accepted:whatsapp_reminder'],
             'whatsapp_reminder' => ['required', 'boolean'],
             'whatsapp_hour'     => ['required', 'integer', 'between:0,23'],
-            // Kotak centang "Ingatkan saya pada": minimal satu jika pengingat diaktifkan.
-            'whatsapp_days'     => ['array', 'required_if_accepted:whatsapp_reminder'],
-            'whatsapp_days.*'   => ['integer', Rule::in(array_keys(User::WHATSAPP_DAY_OPTIONS))],
         ], [
             'whatsapp_number.regex'                => 'Nomor WhatsApp tidak valid. Contoh: 081234567890.',
             'whatsapp_number.required_if_accepted' => 'Isi nomor WhatsApp dulu untuk mengaktifkan pengingat.',
-            'whatsapp_days.required_if_accepted'   => 'Pilih minimal satu waktu pengingat.',
         ], [
             'whatsapp_number'   => 'nomor WhatsApp',
             'whatsapp_reminder' => 'pengingat WhatsApp',
             'whatsapp_hour'     => 'jam kirim',
-            'whatsapp_days'     => 'waktu pengingat',
         ]);
 
-        // Tidak ada kotak yang dicentang -> browser tidak mengirim field ini sama sekali.
-        $validated['whatsapp_days'] ??= [];
+        $request->user()->update($validated);
 
-        $user = $request->user();
-        $user->update($validated);
-
-        $message = $user->whatsapp_reminder
-            ? sprintf('Pengingat WhatsApp aktif: dikirim %s pukul %02d.00 WIB.', $user->whatsapp_days_label, $user->whatsapp_hour)
+        $message = $validated['whatsapp_reminder']
+            ? sprintf('Pengingat WhatsApp aktif: dikirim H-2 dan H-1 pukul %02d.00 WIB.', $validated['whatsapp_hour'])
             : 'Pengaturan WhatsApp disimpan. Pengingat WhatsApp nonaktif.';
 
         return redirect()->to(route('profile.show') . '#whatsapp')->with('success', $message);
@@ -68,7 +58,7 @@ class WhatsAppSettingsController extends Controller
         }
 
         $schedule = $user->whatsapp_reminder
-            ? sprintf('Kamu akan diingatkan pada %s, pukul %02d.00 WIB.', $user->whatsapp_days_label, $user->whatsapp_hour)
+            ? sprintf('Kamu akan diingatkan H-2 dan H-1 sebelum deadline, pukul %02d.00 WIB.', $user->whatsapp_hour)
             : 'Aktifkan saklar "Kirim Pengingat ke WhatsApp" di halaman Profil agar pengingat dikirim otomatis.';
 
         $message = "Halo {$user->name}! 👋\n\n"

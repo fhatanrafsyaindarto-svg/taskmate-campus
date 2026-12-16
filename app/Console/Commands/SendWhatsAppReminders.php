@@ -17,7 +17,7 @@ class SendWhatsAppReminders extends Command
 {
     protected $signature = 'reminders:whatsapp';
 
-    protected $description = 'Kirim pengingat WhatsApp (H-3/H-2/H-1/Hari-H sesuai pilihan) ke mahasiswa yang jam kirimnya sudah tiba';
+    protected $description = 'Kirim pengingat WhatsApp H-2 dan H-1 ke mahasiswa yang jam kirimnya sudah tiba';
 
     public function handle(WhatsAppReminder $reminder, WhatsAppSender $sender): int
     {
@@ -31,7 +31,7 @@ class SendWhatsAppReminders extends Command
 
         $summary = $reminder->run();
 
-        $this->info("Terkirim: {$summary['sent']} · Tidak ada tugas untuk diingatkan: {$summary['skipped']} · Gagal: {$summary['failed']}");
+        $this->info("Terkirim: {$summary['sent']} · Tidak ada tugas H-2/H-1: {$summary['skipped']} · Gagal: {$summary['failed']}");
 
         if ($summary['failed'] > 0) {
             $this->warn('Sebagian pesan gagal (lihat log). Akan dicoba lagi pada jam berikutnya.');

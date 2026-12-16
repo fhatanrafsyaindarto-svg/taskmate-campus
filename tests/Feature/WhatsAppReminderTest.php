@@ -89,48 +89,6 @@ class WhatsAppReminderTest extends TestCase
         $this->assertSame(2, WhatsappReminderLog::count());
     }
 
-    public function test_follows_days_chosen_by_student(): void
-    {
-        $this->user->update(['whatsapp_days' => [3, 0]]);       // H-3 dan Hari-H saja
-        $this->task('Hari Ini', '2026-12-16 23:59');           // Hari-H -> ya
-        $this->task('Besok', '2026-12-17 23:59');              // H-1    -> tidak dipilih
-        $this->task('Lusa', '2026-12-18 23:59');               // H-2    -> tidak dipilih
-        $this->task('Tiga Hari', '2026-12-19 08:00');          // H-3    -> ya
-
-        $this->runReminders();
-
-        Http::assertSent(function (Request $request) {
-            $msg = $request['message'];
-
-            return str_contains($msg, "*Hari ini (Hari-H):*\n• Hari Ini")
-                && str_contains($msg, "*3 hari lagi (H-3):*\n• Tiga Hari")
-                && strpos($msg, 'Hari ini (Hari-H)') < strpos($msg, '3 hari lagi (H-3)')   // paling mendesak di atas
-                && ! str_contains($msg, 'Besok')
-                && ! str_contains($msg, 'Lusa');
-        });
-    }
-
-    public function test_hari_h_is_skipped_if_deadline_already_passed(): void
-    {
-        $this->user->update(['whatsapp_days' => [0], 'whatsapp_hour' => 19]);
-        $this->task('Pagi Tadi', '2026-12-16 10:00');          // jam kirim 19.00 -> sudah terlambat
-        Carbon::setTestNow(Carbon::parse('2026-12-16 19:00'));
-
-        $this->runReminders();
-
-        Http::assertNothingSent();
-    }
-
-    public function test_no_message_when_no_days_chosen(): void
-    {
-        $this->user->update(['whatsapp_days' => []]);
-        $this->task('Laporan ERD', '2026-12-17 23:59');
-
-        $this->runReminders();
-
-        Http::assertNothingSent();
-    }
-
     public function test_no_message_when_no_h1_or_h2_tasks(): void
     {
         $this->task('Masih Jauh', '2026-12-25 10:00');

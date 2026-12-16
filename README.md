@@ -44,8 +44,7 @@ Proyek mata kuliah **Computational Thinking** — Kelompok 5, Kelas B.
   Notifikasi baru hilang setelah tugasnya ditandai selesai.
 - **Pengingat WhatsApp** (Profil → kartu Pengingat WhatsApp): mahasiswa mengisi nomor WA,
   memilih jam kirim, dan menyalakan saklar. Setiap jam, aplikasi mengirim **satu pesan ringkasan**
-  berisi tugas belum selesai pada hari yang dipilih mahasiswa (**H-3, H-2, H-1, Hari-H**;
-  bawaan H-2 dan H-1), lewat gateway
+  berisi tugas belum selesai yang deadline-nya **H-1** dan **H-2**, lewat gateway
   [Fonnte](https://fonnte.com). Ada tombol **Kirim Pesan Uji**. Satu tugas tidak pernah diingatkan
   dua kali di hari yang sama, dan pengiriman yang gagal dicoba lagi pada jam berikutnya.
 - **Keamanan data**: setiap mahasiswa hanya bisa melihat dan mengubah datanya sendiri.
@@ -185,7 +184,7 @@ setiap jam lalu mati lagi.
 4. Klik **Deploy**. Cron Railway memakai jam **UTC**, tetapi tidak masalah: perintah berjalan
    setiap jam, dan perbandingan "jam kirim sudah tiba?" dilakukan Laravel dalam WIB.
 5. Cek di tab **Deployments** service `pengingat-wa` → **View logs**. Setiap jam akan muncul baris
-   seperti `Terkirim: 1 · Tidak ada tugas untuk diingatkan: 3 · Gagal: 0`.
+   seperti `Terkirim: 1 · Tidak ada tugas H-2/H-1: 3 · Gagal: 0`.
 
 Di laptop, jadwal yang sama bisa dijalankan dengan `php artisan schedule:work`
 (lihat `routes/console.php`), atau sekali jalan dengan `php artisan reminders:whatsapp`.
@@ -208,7 +207,7 @@ Di laptop, jadwal yang sama bisa dijalankan dengan `php artisan schedule:work`
 | **Responsible AI** — Perlindungan data pribadi | Login (Breeze), `TaskPolicy`, `CoursePolicy` |
 | **AI Card: Workflow Creation** — Alur pengingat deadline otomatis | `User::reminderTasks()` + lonceng & pop-up notifikasi |
 | **Responsible AI** — Pengaturan waktu & frekuensi notifikasi | Pengaturan Notifikasi di Profil (`reminder_days`, `reminder_popup`) |
-| **Pengingat WhatsApp (H-3/H-2/H-1/Hari-H)** — Algoritma 4 langkah: siapa → tugas apa → susun pesan → kirim & catat | `WhatsAppReminder::run()`, memakai ulang Aturan #2 (`days_left`) dan #3 (`is_done`) |
+| **Pengingat WhatsApp H-2 & H-1** — Algoritma 4 langkah: siapa → tugas apa → susun pesan → kirim & catat | `WhatsAppReminder::run()`, memakai ulang Aturan #2 (`days_left`) dan #3 (`is_done`) |
 | **Rekomendasi Sumber Belajar** — Dekomposisi → Abstraksi → Pola → Algoritma | `LearningSources::keywordFor()` (judul → kata kunci) + `LearningSources::for()` (kata kunci → tautan) |
 
 Logika status (algoritma) di `app/Models/Task.php`:
@@ -239,7 +238,7 @@ karena nilainya selalu berubah mengikuti waktu.
 | `app/Listeners/QueueReminderPopup.php` | Menandai pop-up pengingat setelah login |
 | `app/Http/Requests/TaskRequest.php` | Validasi form tugas + lampiran + cek hak akses |
 | `app/Models/TaskAttachment.php`, `AttachmentController.php` | Lampiran: aturan upload, buka/unduh, hapus |
-| `app/Services/WhatsAppReminder.php` | Pengingat WhatsApp sesuai hari pilihan: siapa dikirimi, tugas apa, isi pesan |
+| `app/Services/WhatsAppReminder.php` | Pengingat WhatsApp H-2 & H-1: siapa dikirimi, tugas apa, isi pesan |
 | `app/Services/WhatsAppSender.php` | Jembatan ke API Fonnte (kirim pesan WA) |
 | `app/Console/Commands/SendWhatsAppReminders.php` | Perintah `php artisan reminders:whatsapp` (dijalankan tiap jam) |
 | `app/Http/Controllers/WhatsAppSettingsController.php` | Simpan nomor/jam/saklar WA + tombol Kirim Pesan Uji |

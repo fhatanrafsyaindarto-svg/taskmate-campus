@@ -35,7 +35,6 @@ class User extends Authenticatable
         'whatsapp_number',
         'whatsapp_reminder',
         'whatsapp_hour',
-        'whatsapp_days',
         'email',
         'password',
     ];
@@ -43,9 +42,6 @@ class User extends Authenticatable
     /** Pilihan untuk kartu "Pengaturan Aplikasi" (nilai => label). */
     public const SORT_OPTIONS  = ['deadline' => 'Deadline', 'newest' => 'Terbaru', 'course' => 'Mata Kuliah'];
     public const THEME_OPTIONS = ['light' => 'Terang', 'dark' => 'Gelap'];
-
-    /** Pilihan "Ingatkan saya pada" di kartu Pengingat WhatsApp (sisa hari => label). */
-    public const WHATSAPP_DAY_OPTIONS = [3 => 'H-3', 2 => 'H-2', 1 => 'H-1', 0 => 'Hari-H'];
 
     /**
      * Nilai default pengaturan, agar akun yang baru dibuat langsung
@@ -59,7 +55,6 @@ class User extends Authenticatable
         'theme'          => 'light',
         'whatsapp_reminder' => false,
         'whatsapp_hour'     => 7,
-        'whatsapp_days'     => '2,1',
     ];
 
     /**
@@ -117,45 +112,11 @@ class User extends Authenticatable
         return match (true) {
             $typed === ''               => null,
             $digits === ''              => $typed,   // isinya huruf semua -> biar ditolak validasi
+
             str_starts_with($digits, '0') => '62' . substr($digits, 1),
             str_starts_with($digits, '8') => '62' . $digits,
             default                     => $digits,
         };
-    }
-
-    /**
-     * Kapan diingatkan lewat WA, sebagai daftar sisa hari, urut dari yang paling jauh.
-     * Di database disimpan sebagai teks "2,1"; di kode dipakai sebagai array [2, 1].
-     *   $user->whatsapp_days            -> [2, 1]
-     *   $user->whatsapp_days = [1, 0]   -> disimpan "1,0"
-     */
-    protected function whatsappDays(): Attribute
-    {
-        return Attribute::make(
-            get: fn (?string $value) => collect(explode(',', (string) $value))
-                ->filter(fn ($day) => $day !== '')
-                ->map(fn ($day) => (int) $day)
-                ->filter(fn ($day) => array_key_exists($day, self::WHATSAPP_DAY_OPTIONS))
-                ->unique()->sortDesc()->values()->all(),
-            set: fn ($days) => collect((array) $days)
-                ->map(fn ($day) => (int) $day)
-                ->unique()->sortDesc()->implode(','),
-        );
-    }
-
-    /** Label pilihan hari untuk ditampilkan, mis. "H-2 dan H-1" atau "H-3, H-1, dan Hari-H". */
-    protected function whatsappDaysLabel(): Attribute
-    {
-        return Attribute::get(function () {
-            $labels = array_map(fn ($day) => self::WHATSAPP_DAY_OPTIONS[$day], $this->whatsapp_days);
-
-            return match (count($labels)) {
-                0       => '-',
-                1       => $labels[0],
-                2       => "{$labels[0]} dan {$labels[1]}",
-                default => implode(', ', array_slice($labels, 0, -1)) . ', dan ' . end($labels),
-            };
-        });
     }
 
     /** Nomor WA untuk ditampilkan dengan format lokal, mis. "081234567890". */
