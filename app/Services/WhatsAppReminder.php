@@ -9,7 +9,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
- * Pengingat WhatsApp otomatis H-2 dan H-1.
+ * Pengingat WhatsApp otomatis: H-3 / H-2 / H-1 / Hari-H, sesuai pilihan tiap mahasiswa
+ * (bawaan: H-2 dan H-1).
  *
  * ================================================================
  *  ALGORITMA (dijalankan setiap jam oleh `php artisan reminders:whatsapp`)
@@ -18,7 +19,9 @@ use Illuminate\Support\Collection;
  *     dan jam kirim pilihannya SUDAH TIBA hari ini.
  *  2. Untuk tiap mahasiswa, ambil tugas yang:
  *       - belum selesai                      (Aturan #3)
- *       - sisa harinya 2 atau 1              (Aturan #2: $task->days_left)
+ *       - deadline-nya belum lewat
+ *       - sisa harinya termasuk pilihan mahasiswa, mis. 2 atau 1
+ *                                             (Aturan #2: $task->days_left)
  *       - BELUM diingatkan hari ini           (buku catatan)
  *  3. Tidak ada tugas? Lewati. Ada? Susun SATU pesan ringkasan.
  *  4. Kirim lewat Fonnte. Berhasil -> catat di buku catatan.
@@ -31,8 +34,13 @@ use Illuminate\Support\Collection;
  */
 class WhatsAppReminder
 {
-    /** Kirim pengingat H-berapa saja. */
-    public const DAYS_BEFORE = [2, 1];
+    /** Judul kelompok di pesan WA, urut dari yang paling mendesak. */
+    public const GROUP_TITLES = [
+        0 => 'Hari ini (Hari-H)',
+        1 => 'Besok (H-1)',
+        2 => '2 hari lagi (H-2)',
+        3 => '3 hari lagi (H-3)',
+    ];
 
     public function __construct(private WhatsAppSender $sender) {}
 
@@ -57,7 +65,7 @@ class WhatsAppReminder
             ->whereNotIn('id', $alreadySentToday)
             ->orderBy('deadline')
             ->get()
-            ->filter(fn (Task $task) => in_array($task->days_left, self::DAYS_BEFORE, true))
+            ->filter(fn (Task $task) => in_array($task->days_left, $user->whatsapp_days, true))
             ->values();
     }
 
@@ -66,14 +74,14 @@ class WhatsAppReminder
     {
         $lines = ["⏰ *Pengingat TaskMate Campus*", '', "Halo {$user->name}, ada {$tasks->count()} tugas yang belum selesai:"];
 
-        foreach ([1, 2] as $days) {   // H-1 (lebih mendesak) ditulis lebih dulu
+        foreach (self::GROUP_TITLES as $days => $title) {   // yang paling mendesak ditulis lebih dulu
             $group = $tasks->where('days_left', $days);
             if ($group->isEmpty()) {
                 continue;
             }
 
             $lines[] = '';
-            $lines[] = $days === 1 ? '*Besok (H-1):*' : "*{$days} hari lagi (H-{$days}):*";
+            $lines[] = "*{$title}:*";
 
             foreach ($group as $task) {
                 $deadline = $task->deadline->locale('id')->translatedFormat('l, d M · H:i');
