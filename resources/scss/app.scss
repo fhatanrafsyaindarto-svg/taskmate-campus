@@ -291,6 +291,60 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6, .display-5 { letter-spacin
     box-shadow: 0 8px 18px -8px rgba(15, 107, 72, .8), inset 0 1px 0 rgba(255, 255, 255, .25);
 }
 
+// Kelompok tugas (Terlambat · Mendesak · Minggu Ini · Nanti · Selesai / per mata kuliah)
+.task-group > summary { list-style: none; }
+.task-group > summary::-webkit-details-marker { display: none; }
+.task-group-head {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    cursor: pointer;
+    user-select: none;
+    padding: .55rem .85rem;
+    border-radius: 1rem;
+    background: rgba(var(--tm-g-rgb), .09);
+    border: 1px solid rgba(var(--tm-g-rgb), .18);
+    transition: background .15s ease;
+    &:hover { background: rgba(var(--tm-g-rgb), .15); }
+}
+.task-group-icon {
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: .65rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    background: rgb(var(--tm-g-rgb));
+    box-shadow: 0 6px 14px -6px rgba(var(--tm-g-rgb), .9);
+}
+.task-group-title { font-weight: 700; color: var(--bs-emphasis-color); }
+.task-group-count {
+    font-size: .75rem;
+    font-weight: 700;
+    min-width: 1.6rem;
+    text-align: center;
+    padding: .1rem .5rem;
+    border-radius: 50rem;
+    color: rgb(var(--tm-g-rgb));
+    background: rgba(var(--tm-g-rgb), .14);
+}
+.task-group-caret { color: var(--bs-secondary-color); transition: transform .2s ease; }
+.task-group:not([open]) .task-group-caret { transform: rotate(-90deg); }
+@each $name, $rgb in (danger: '220, 53, 69', warning: '232, 140, 20', info: '13, 150, 200',
+                     secondary: '108, 117, 125', success: '25, 135, 84', primary: '15, 92, 63') {
+    .task-group-#{$name} { --tm-g-rgb: #{$rgb}; }
+}
+// Kelompok "Terlambat" sedikit berdenyut agar menarik perhatian
+.task-group-danger .task-group-icon { animation: tm-pulse 2s ease-in-out infinite; }
+@keyframes tm-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, .5); }
+    50%      { box-shadow: 0 0 0 .4rem rgba(220, 53, 69, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .task-group-danger .task-group-icon { animation: none; }
+}
+
 // Teks bergradien (judul penting)
 .text-gradient {
     background: linear-gradient(120deg, $primary 10%, $emerald 70%, #59c48d 100%);
@@ -895,4 +949,183 @@ $primary-on-dark: #6fe0ad;   // hijau terang agar terbaca di latar gelap
         --bs-list-group-border-color: var(--bs-border-color);
         --bs-list-group-action-hover-bg: rgba(255, 255, 255, .07);
     }
+}
+
+// Teks Pengumpulan Tugas (siap salin)
+.submission-text {
+    resize: none;
+    field-sizing: content;   // tinggi kotak menyesuaikan isi (browser modern)
+    line-height: 1.55;
+    white-space: pre-wrap;
+    background: rgba(var(--bs-body-bg-rgb), .65);
+}
+
+// ==========================================================
+// HALAMAN STATISTIK (grafik HTML/SVG murni, tanpa library)
+// ==========================================================
+.stat-tile-icon {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: .6rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.legend-dot {
+    display: inline-block;
+    width: .65rem;
+    height: .65rem;
+    border-radius: 50%;
+    vertical-align: baseline;
+    margin-right: .15rem;
+}
+
+// Grafik batang: selesai per minggu
+.week-chart {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: .5rem;
+    height: 12rem;
+    align-items: end;
+    border-bottom: 1px solid var(--bs-border-color);   // garis dasar
+}
+.week-col {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    position: relative;
+    padding-bottom: 1.6rem;                             // ruang label tanggal
+    border-radius: .5rem;
+    outline: none;
+    &:hover, &:focus-visible { background: rgba(var(--bs-primary-rgb), .06); }
+}
+.week-bar {
+    width: min(70%, 2.25rem);
+    border-radius: 4px 4px 0 0;                         // ujung data membulat, menempel di garis dasar
+    background: rgba(var(--bs-primary-rgb), .45);
+    transition: height .5s ease;
+}
+.week-col.is-current .week-bar { background: linear-gradient(180deg, $emerald, $primary); }
+.week-value { font-size: .75rem; font-weight: 700; color: var(--bs-body-color); margin-bottom: .2rem; }
+.week-label {
+    position: absolute;
+    bottom: .2rem;
+    font-size: .68rem;
+    color: var(--bs-secondary-color);
+    white-space: nowrap;
+}
+.week-col.is-current .week-label { font-weight: 700; color: var(--bs-emphasis-color); }
+@include media-breakpoint-down(sm) {
+    .week-chart { gap: .2rem; height: 10rem; }
+    .week-label { font-size: .58rem; }
+}
+
+// Bar bertumpuk per mata kuliah (celah 2px antar potongan)
+.course-bar {
+    display: flex;
+    gap: 2px;
+    height: .85rem;
+    min-width: 2.5rem;
+    > span { border-radius: 4px; min-width: 6px; }
+}
+
+// Donat ketepatan waktu
+.donut { width: 7.5rem; height: 7.5rem; transform: rotate(-90deg); }
+.donut circle { fill: none; stroke-width: 12; }
+.donut-track { stroke: rgba(var(--bs-secondary-rgb), .15); }
+.donut-on    { stroke: var(--bs-success); stroke-linecap: butt; }
+.donut-late  { stroke: var(--bs-danger); }
+.donut text {
+    transform: rotate(90deg);
+    transform-origin: 50px 50px;
+    text-anchor: middle;
+    fill: var(--bs-emphasis-color);
+}
+.donut-pct { font-size: 18px; font-weight: 800; }
+.donut-sub { font-size: 8px; fill: var(--bs-secondary-color) !important; }
+[data-bs-theme="dark"] .week-bar { background: rgba(19, 160, 122, .55); }
+
+// ==========================================================
+// ALARM DEADLINE (pop-up dari resources/js/alarm.js)
+//   santai = hijau · waspada = oranye · darurat = merah berdenyut
+// ==========================================================
+.alarm-pop {
+    --alarm-a: #13a07a;
+    --alarm-b: #0f5c3f;
+    position: fixed;
+    z-index: 1095;
+    top: 1rem;
+    left: 50%;
+    width: min(26rem, calc(100vw - 1.5rem));
+    transform: translateX(-50%);
+    color: #fff;
+    border-radius: 1.4rem;
+    padding: 1rem 1.1rem;
+    background: linear-gradient(135deg, var(--alarm-a), var(--alarm-b));
+    box-shadow: 0 24px 48px -16px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .25);
+    animation: tm-alarm-in .35s cubic-bezier(.2, .9, .3, 1.3);
+    &.is-leaving { opacity: 0; transform: translate(-50%, -1rem); transition: all .25s ease; }
+}
+.alarm-waspada { --alarm-a: #f6a01a; --alarm-b: #d9480f; }
+.alarm-darurat {
+    --alarm-a: #ff4d5e; --alarm-b: #a1122a;
+    animation: tm-alarm-in .35s cubic-bezier(.2, .9, .3, 1.3), tm-alarm-glow 1.2s ease-in-out infinite;
+    .alarm-icon { animation: tm-alarm-shake .6s ease-in-out infinite; }
+}
+.alarm-head { display: flex; align-items: center; gap: .75rem; }
+.alarm-icon {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    background: rgba(255, 255, 255, .2);
+    flex-shrink: 0;
+}
+.alarm-title { font-weight: 800; letter-spacing: .02em; }
+.alarm-note { font-size: .85rem; opacity: .9; }
+.alarm-list {
+    list-style: none;
+    margin: .75rem 0;
+    padding: 0;
+    display: grid;
+    gap: .4rem;
+    max-height: 9.5rem;
+    overflow-y: auto;
+    li {
+        background: rgba(255, 255, 255, .14);
+        border-radius: .8rem;
+        padding: .45rem .7rem;
+        display: flex;
+        flex-direction: column;
+    }
+    a { color: #fff; font-weight: 700; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    span { font-size: .78rem; opacity: .85; }
+}
+.alarm-actions { display: flex; gap: .5rem; justify-content: flex-end; }
+.alarm-open { background: rgba(255, 255, 255, .18); color: #fff; border: 0; }
+.alarm-open:hover { background: rgba(255, 255, 255, .3); color: #fff; }
+.alarm-stop { background: #fff; color: var(--alarm-b); font-weight: 700; border: 0; }
+.alarm-stop:hover { background: #f1f1f1; color: var(--alarm-b); }
+
+@keyframes tm-alarm-in {
+    from { opacity: 0; transform: translate(-50%, -1.5rem) scale(.96); }
+    to   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+@keyframes tm-alarm-glow {
+    0%, 100% { box-shadow: 0 24px 48px -16px rgba(0, 0, 0, .45), 0 0 0 0 rgba(255, 77, 94, .55); }
+    50%      { box-shadow: 0 24px 48px -16px rgba(0, 0, 0, .45), 0 0 0 .6rem rgba(255, 77, 94, 0); }
+}
+@keyframes tm-alarm-shake {
+    0%, 100% { transform: rotate(0); }
+    20% { transform: rotate(-14deg); } 40% { transform: rotate(12deg); }
+    60% { transform: rotate(-8deg); }  80% { transform: rotate(6deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .alarm-pop, .alarm-darurat, .alarm-darurat .alarm-icon { animation: none; }
 }

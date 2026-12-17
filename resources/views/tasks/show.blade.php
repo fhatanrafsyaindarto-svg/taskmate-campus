@@ -67,6 +67,74 @@
             </div>
         </div>
 
+        {{-- ============ Pasang alarm di HP (file kalender .ics) ============ --}}
+        @if (! $task->is_done && $task->deadline->isFuture())
+            <div class="card border-0 mb-3" id="pasang-alarm">
+                <div class="card-body p-4">
+                    <h2 class="h6 fw-bold mb-1"><i class="bi bi-alarm text-primary"></i> Pasang Alarm di HP</h2>
+                    <p class="small text-secondary mb-3">
+                        Alarm tetap berbunyi walaupun website TaskMate tidak dibuka.
+                    </p>
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <span class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle"><i class="bi bi-bell"></i> H-3 santai</span>
+                        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle"><i class="bi bi-alarm"></i> H-1 waspada</span>
+                        <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle"><i class="bi bi-alarm-fill"></i> 3 jam sebelum darurat</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="{{ route('tasks.alarm', $task) }}" class="btn btn-sm btn-primary">
+                            <i class="bi bi-calendar-plus"></i> Unduh Alarm (.ics)
+                        </a>
+                        <a href="{{ \App\Support\CalendarAlarm::googleUrl($task) }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-light">
+                            <i class="bi bi-google"></i> Tambah ke Google Calendar
+                        </a>
+                    </div>
+                    <p class="small text-secondary mt-3 mb-0">
+                        <i class="bi bi-info-circle"></i>
+                        <strong>Unduh Alarm</strong> berisi 3 alarm sekaligus: buka filenya lalu pilih aplikasi Kalender (iPhone, Samsung, Outlook, Google Calendar di laptop).
+                        Jika HP tidak bisa membukanya, pakai <strong>Tambah ke Google Calendar</strong> (memakai pengingat bawaan Google Calendar).
+                    </p>
+                </div>
+            </div>
+        @endif
+
+        {{-- ============ Teks Pengumpulan Tugas (siap salin) ============ --}}
+        <div class="card border-0 mb-3" id="teks-pengumpulan">
+            <div class="card-body p-4">
+                <h2 class="h6 fw-bold mb-1"><i class="bi bi-envelope-paper text-primary"></i> Teks Pengumpulan Tugas</h2>
+                <p class="small text-secondary mb-3">
+                    Kalimat sopan siap tempel di WhatsApp, email, atau kolom komentar e-learning.
+                    @if (! $task->is_done && $task->deadline->isPast())
+                        <span class="text-danger-emphasis">Tugas ini sudah lewat deadline, jadi teks memuat permohonan maaf.</span>
+                    @endif
+                </p>
+
+                @unless (auth()->user()->nim)
+                    <div class="alert alert-warning small py-2 d-flex align-items-center gap-2" data-testid="nim-missing">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <span>NIM belum diisi. <a href="{{ route('profile.edit') }}" class="alert-link">Lengkapi di Profil</a> agar teksnya lengkap.</span>
+                    </div>
+                @endunless
+
+                <div class="btn-group btn-group-sm mb-2" role="group" aria-label="Gaya teks">
+                    @foreach (\App\Support\SubmissionMessage::STYLES as $style => $label)
+                        <input type="radio" class="btn-check" name="submission_style" id="style-{{ $style }}"
+                               value="{{ $style }}" data-submission-style @checked($loop->first)>
+                        <label class="btn btn-outline-primary" for="style-{{ $style }}">{{ $label }}</label>
+                    @endforeach
+                </div>
+
+                @foreach ($submission as $style => $text)
+                    <textarea id="submission-{{ $style }}" class="form-control small submission-text {{ $loop->first ? '' : 'd-none' }}"
+                              rows="{{ substr_count($text, "\n") + 4 }}" readonly
+                              aria-label="Teks pengumpulan gaya {{ \App\Support\SubmissionMessage::STYLES[$style] }}">{{ $text }}</textarea>
+                @endforeach
+
+                <button type="button" class="btn btn-sm btn-primary mt-2" data-copy-submission>
+                    <i class="bi bi-clipboard"></i> Salin Teks
+                </button>
+            </div>
+        </div>
+
         {{-- ============ Rekomendasi Sumber Belajar ============ --}}
         <div class="card border-0" id="sumber-belajar">
             <div class="card-body p-4">

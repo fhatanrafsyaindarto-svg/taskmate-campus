@@ -5,10 +5,15 @@ namespace App\Http\Controllers;
 use App\Http\Requests\TaskRequest;
 use App\Models\Task;
 use App\Models\TaskAttachment;
+use App\Support\CalendarAlarm;
 use App\Support\LearningSources;
+use App\Support\SubmissionMessage;
+use App\Support\TaskGroups;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -39,6 +44,7 @@ class TaskController extends Controller
 
         return view('tasks.index', [
             'tasks'   => $tasks,
+            'groups'  => TaskGroups::make($tasks, $request->user()->task_sort),
             'summary' => $summary,
             'total'   => $summary->sum(),
             'filters' => $filters,
@@ -90,6 +96,7 @@ class TaskController extends Controller
             'keyword'     => $keyword,
             'autoKeyword' => $autoKeyword,
             'sources'     => LearningSources::for($keyword),
+            'submission'  => SubmissionMessage::all($task, $request->user()),
         ]);
     }
 
@@ -142,6 +149,35 @@ class TaskController extends Controller
                 'size'          => $file->getSize(),
             ]);
         }
+    }
+
+    /** Unduh file kalender (.ics) satu tugas, berisi 3 alarm (H-3, H-1, 3 jam). */
+    public function alarm(Task $task): Response
+    {
+        Gate::authorize('view', $task);
+        $task->load('course');
+
+        return $this->calendarResponse(CalendarAlarm::ics([$task]), 'alarm-' . Str::slug($task->title) . '.ics');
+    }
+
+    /** Unduh file kalender berisi semua tugas yang belum selesai & deadline-nya belum lewat. */
+    public function alarmAll(Request $request): Response
+    {
+        $tasks = $request->user()->tasks()->with('course')
+            ->where('is_done', false)
+            ->where('deadline', '>', now())
+            ->orderBy('deadline')
+            ->get();
+
+        return $this->calendarResponse(CalendarAlarm::ics($tasks), 'alarm-semua-tugas.ics');
+    }
+
+    private function calendarResponse(string $ics, string $filename): Response
+    {
+        return response($ics, 200, [
+            'Content-Type'        => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ]);
     }
 
     /** Tombol cepat: tandai selesai / batalkan selesai. */

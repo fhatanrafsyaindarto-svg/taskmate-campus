@@ -5,6 +5,9 @@ import * as bootstrap from 'bootstrap';
 
 window.bootstrap = bootstrap;
 
+// Alarm deadline bervariasi (bunyi + pop-up)
+import './alarm';
+
 /**
  * Tombol hapus dengan konfirmasi.
  * <button data-confirm-delete data-action="/tasks/1" data-message="...">
@@ -131,6 +134,36 @@ document.addEventListener('click', async (event) => {
     } catch (error) {
         window.prompt('Salin teks berikut:', text);
     }
+});
+
+/**
+ * Teks Pengumpulan Tugas (halaman Detail Tugas):
+ * pilih gaya (Islami / Formal Umum) lalu salin ke clipboard.
+ */
+document.addEventListener('change', (event) => {
+    const radio = event.target.closest('[data-submission-style]');
+    if (!radio) return;
+    document.querySelectorAll('.submission-text').forEach((box) => {
+        box.classList.toggle('d-none', box.id !== `submission-${radio.value}`);
+    });
+});
+
+document.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-copy-submission]');
+    if (!button) return;
+
+    const box = document.querySelector('.submission-text:not(.d-none)');
+    if (!box) return;
+
+    try {
+        await navigator.clipboard.writeText(box.value);
+    } catch (error) {
+        box.select();                 // cadangan untuk browser lama / http
+        document.execCommand('copy');
+    }
+    showMiniToast('Teks pengumpulan disalin. Tinggal tempel!');
+    button.innerHTML = '<i class="bi bi-clipboard-check"></i> Tersalin';
+    setTimeout(() => { button.innerHTML = '<i class="bi bi-clipboard"></i> Salin Teks'; }, 2000);
 });
 
 /** Toast kecil sementara di bagian bawah layar. */

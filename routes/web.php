@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\StatisticsController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\WhatsAppSettingsController;
 use Illuminate\Support\Facades\Route;
@@ -22,6 +23,10 @@ Route::get('/dashboard', DashboardController::class)
 
 Route::middleware('auth')->group(function () {
     // Tugas: index, create, store, show (detail + sumber belajar), edit, update, destroy + tombol cepat "selesai"
+    // Alarm kalender (.ics): didaftarkan sebelum resource agar tidak tertukar dengan /tasks/{task}
+    Route::get('/tasks/alarm-semua', [TaskController::class, 'alarmAll'])->name('tasks.alarm-all');
+    Route::get('/tasks/{task}/alarm', [TaskController::class, 'alarm'])->name('tasks.alarm');
+
     Route::resource('tasks', TaskController::class);
     Route::patch('/tasks/{task}/toggle', [TaskController::class, 'toggle'])->name('tasks.toggle');
 
@@ -31,6 +36,9 @@ Route::middleware('auth')->group(function () {
 
     // Notifikasi pengingat deadline
     Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifications.index');
+
+    // Statistik tugas
+    Route::get('/statistik', StatisticsController::class)->name('statistics');
 
     // Mata kuliah
     Route::resource('courses', CourseController::class)->only(['index', 'store', 'destroy']);

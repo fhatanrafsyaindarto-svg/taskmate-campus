@@ -60,19 +60,46 @@
     </div>
 
     <div class="d-flex justify-content-between align-items-center mb-2">
-        <h2 class="h6 fw-semibold mb-0"><i class="bi bi-sort-down text-primary"></i> Daftar Tugas</h2>
+        <div class="d-flex align-items-center gap-2">
+            <h2 class="h6 fw-semibold mb-0"><i class="bi bi-sort-down text-primary"></i> Daftar Tugas</h2>
+            <a href="{{ route('tasks.alarm-all') }}" class="btn btn-sm btn-light py-0" title="Unduh alarm semua tugas aktif ke kalender HP (.ics)">
+                <i class="bi bi-alarm"></i> Alarm Semua
+            </a>
+        </div>
         <a href="{{ route('profile.show') }}#pengaturan" class="small text-secondary text-decoration-none" title="Ubah di Pengaturan Aplikasi">
             Urut: {{ \App\Models\User::SORT_OPTIONS[auth()->user()->task_sort] ?? 'Deadline Terdekat' }} <i class="bi bi-chevron-down"></i>
         </a>
     </div>
 
-    {{-- HP: 1 kolom · tablet ke atas: 2 kolom --}}
+    {{-- Tugas dikelompokkan (lihat App\Support\TaskGroups). HP: 1 kolom · tablet ke atas: 2 kolom --}}
     @if ($tasks->isNotEmpty())
-        <div class="row row-cols-1 row-cols-md-2 g-2">
-            @foreach ($tasks as $task)
-                <div class="col">@include('tasks._card', ['task' => $task, 'grid' => true])</div>
-            @endforeach
-        </div>
+        @foreach ($groups as $group)
+            @php
+                $cards = $group['tasks'];
+            @endphp
+
+            @if ($group['title'] === '')
+                <div class="row row-cols-1 row-cols-md-2 g-2 mb-3">
+                    @foreach ($cards as $task)
+                        <div class="col">@include('tasks._card', ['task' => $task, 'grid' => true])</div>
+                    @endforeach
+                </div>
+            @else
+                <details class="task-group task-group-{{ $group['color'] }} mb-3" data-group="{{ $group['key'] }}" @unless ($group['collapsed']) open @endunless>
+                    <summary class="task-group-head">
+                        <span class="task-group-icon"><i class="bi {{ $group['icon'] }}"></i></span>
+                        <span class="task-group-title">{{ $group['title'] }}</span>
+                        <span class="task-group-count">{{ $cards->count() }}</span>
+                        <i class="bi bi-chevron-down task-group-caret ms-auto"></i>
+                    </summary>
+                    <div class="row row-cols-1 row-cols-md-2 g-2 pt-2">
+                        @foreach ($cards as $task)
+                            <div class="col">@include('tasks._card', ['task' => $task, 'grid' => true])</div>
+                        @endforeach
+                    </div>
+                </details>
+            @endif
+        @endforeach
     @else
         <div class="card border-0">
             <div class="card-body text-center text-secondary py-5">

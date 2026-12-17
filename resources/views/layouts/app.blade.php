@@ -20,8 +20,9 @@
         ['route' => 'tasks.index',         'active' => ['tasks.index', 'tasks.show', 'tasks.edit'],'icon' => 'bi-list-check',     'label' => 'Daftar Tugas', 'short' => 'Tugas'],
         ['route' => 'tasks.create',        'active' => ['tasks.create'],             'icon' => 'bi-plus-lg',         'label' => 'Tambah Tugas', 'short' => 'Tambah', 'add' => true],
         ['route' => 'courses.index',       'active' => ['courses.*'],                'icon' => 'bi-journal-bookmark', 'label' => 'Mata Kuliah', 'short' => 'Matkul'],
+        ['route' => 'statistics',          'active' => ['statistics'],               'icon' => 'bi-bar-chart-line',  'label' => 'Statistik',   'short' => 'Statistik'],
         ['route' => 'notifications.index', 'active' => ['notifications.*'],          'icon' => 'bi-bell',            'label' => 'Notifikasi',  'short' => null],
-        ['route' => 'profile.show',        'active' => ['profile.*'],                'icon' => 'bi-person',          'label' => 'Profil',      'short' => 'Profil'],
+        ['route' => 'profile.show',        'active' => ['profile.*'],                'icon' => 'bi-person',          'label' => 'Profil',      'short' => null],
     ];
 @endphp
 
@@ -204,11 +205,16 @@
         </div>
     @endif
 
+    {{-- ============ Alarm deadline (dibaca oleh resources/js/alarm.js) ============ --}}
+    @if ($alarm)
+        <script type="application/json" id="alarm-data">@json($alarm)</script>
+    @endif
+
     {{-- ============ Navbar bawah (HP & tablet, < 992px) ============ --}}
     <nav class="bottom-nav d-lg-none">
         <div class="nav-inner">
             @foreach ($menu as $item)
-                @continue($item['short'] === null) {{-- Notifikasi cukup lewat lonceng di header --}}
+                @continue($item['short'] === null) {{-- Notifikasi & Profil cukup lewat lonceng & avatar di header --}}
                 <a href="{{ route($item['route']) }}"
                    class="{{ ($item['add'] ?? false) ? 'nav-add' : '' }} {{ request()->routeIs(...$item['active']) ? 'active' : '' }}">
                     <i class="bi {{ $item['icon'] }}"></i>{{ $item['short'] }}

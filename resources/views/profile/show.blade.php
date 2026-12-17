@@ -142,6 +142,23 @@
                     </div>
                 </div>
 
+                {{-- Bunyi alarm deadline --}}
+                <div class="{{ $row }}">
+                    <div class="{{ $iconBox }}" style="width:2.2rem;height:2.2rem;"><i class="bi bi-alarm"></i></div>
+                    <div class="flex-grow-1 min-w-0">
+                        <label for="alarm_sound" class="fw-medium d-block">Bunyi Alarm</label>
+                        <div class="small text-secondary">H-3 santai · H-1 waspada · ≤ 3 jam darurat</div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-light flex-shrink-0" data-alarm-preview="alarm_sound" title="Coba bunyi">
+                        <i class="bi bi-play-fill"></i>
+                    </button>
+                    <select id="alarm_sound" name="alarm_sound" class="form-select form-select-sm flex-shrink-0" style="width:auto;max-width:8.75rem;">
+                        @foreach (\App\Models\User::ALARM_SOUNDS as $value => $label)
+                            <option value="{{ $value }}" @selected($user->alarm_sound === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
                 {{-- Bahasa (informasi saja) --}}
                 <div class="{{ $row }}">
                     <div class="{{ $iconBox }}" style="width:2.2rem;height:2.2rem;"><i class="bi bi-translate"></i></div>

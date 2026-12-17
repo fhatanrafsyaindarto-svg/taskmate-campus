@@ -29,6 +29,7 @@ class User extends Authenticatable
         'semester',
         'reminder_days',
         'reminder_popup',
+        'alarm_sound',
         'task_sort',
         'show_summary',
         'theme',
@@ -42,6 +43,7 @@ class User extends Authenticatable
     /** Pilihan untuk kartu "Pengaturan Aplikasi" (nilai => label). */
     public const SORT_OPTIONS  = ['deadline' => 'Deadline', 'newest' => 'Terbaru', 'course' => 'Mata Kuliah'];
     public const THEME_OPTIONS = ['light' => 'Terang', 'dark' => 'Gelap'];
+    public const ALARM_SOUNDS  = ['lonceng' => 'Lonceng', 'digital' => 'Digital', 'lembut' => 'Lembut', 'mati' => 'Tanpa Suara'];
 
     /**
      * Nilai default pengaturan, agar akun yang baru dibuat langsung
@@ -50,6 +52,7 @@ class User extends Authenticatable
     protected $attributes = [
         'reminder_days'  => 2,
         'reminder_popup' => true,
+        'alarm_sound'    => 'lonceng',
         'task_sort'      => 'deadline',
         'show_summary'   => true,
         'theme'          => 'light',
@@ -160,6 +163,34 @@ class User extends Authenticatable
      * Dihitung langsung dari data tugas, jadi notifikasi baru hilang
      * setelah tugasnya ditandai selesai — tidak bisa sekadar diabaikan.
      */
+    /**
+     * Data alarm deadline untuk browser (dikirim di setiap halaman):
+     * tugas belum selesai yang deadline-nya belum lewat dan paling lambat H-3.
+     * Level alarm ditentukan di browser (resources/js/alarm.js):
+     *   santai  -> H-3 / H-2     waspada -> H-1 / hari ini     darurat -> <= 3 jam lagi
+     *
+     * @return array<int, array{id:int,title:string,course:string,deadline:int,days_left:int,url:string}>
+     */
+    public function alarmTasks(): array
+    {
+        return $this->tasks()
+            ->with('course')
+            ->where('is_done', false)
+            ->where('deadline', '>', now())
+            ->where('deadline', '<=', now()->addDays(3)->endOfDay())
+            ->orderBy('deadline')
+            ->get()
+            ->map(fn (Task $task) => [
+                'id'        => $task->id,
+                'title'     => $task->title,
+                'course'    => $task->course->name,
+                'deadline'  => $task->deadline->getTimestamp() * 1000, // milidetik untuk JavaScript
+                'days_left' => $task->days_left,
+                'url'       => route('tasks.show', $task),
+            ])
+            ->all();
+    }
+
     public function reminderTasks(): Collection
     {
         return $this->tasks()

@@ -45,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
             $view->with([
                 'reminders'          => $reminders,
                 'showReminderPopup'  => $showPopup,
+                'alarm'              => $user ? ['sound' => $user->alarm_sound, 'tasks' => $user->alarmTasks()] : null,
             ]);
         });
     }
