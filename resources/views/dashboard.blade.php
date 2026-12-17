@@ -7,6 +7,56 @@
           Laptop    : kiri  = kartu mahasiswa + statistik
                       kanan = banner terlambat + prioritas + mata kuliah
     --}}
+    {{-- ============ Banner sapaan (gradien) ============ --}}
+    @php
+        $hour = now()->hour;
+        $greeting = match (true) {
+            $hour < 11 => 'Selamat pagi',
+            $hour < 15 => 'Selamat siang',
+            $hour < 18 => 'Selamat sore',
+            default    => 'Selamat malam',
+        };
+    @endphp
+    <section class="hero-banner mb-3 mb-lg-4" data-testid="hero-banner">
+        <span class="hero-orb hero-orb-1"></span>
+        <span class="hero-orb hero-orb-2"></span>
+        <span class="hero-dots"></span>
+
+        <div class="position-relative">
+            <span class="hero-eyebrow mb-2">
+                <i class="bi bi-calendar3"></i> {{ now()->translatedFormat('l, d F Y') }}
+            </span>
+            <h1 class="hero-title mb-1">
+                {{ $greeting }}, <span class="accent">{{ strtok($user->name, ' ') }}</span> 👋
+            </h1>
+            <p class="hero-sub mb-3">
+                @if ($stats['active'] + $stats['overdue'] > 0)
+                    Yuk cicil tugasmu hari ini, satu per satu pasti selesai.
+                @else
+                    Semua tugas beres. Waktunya istirahat sejenak!
+                @endif
+            </p>
+
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <span class="hero-chip"><span class="dot" style="background:#c6f16b"></span>{{ $stats['active'] }} aktif</span>
+                <span class="hero-chip"><span class="dot" style="background:#f2a93b"></span>{{ $stats['soon'] }} segera</span>
+                @if ($stats['overdue'])
+                    <span class="hero-chip"><span class="dot" style="background:#ff7a80"></span>{{ $stats['overdue'] }} terlambat</span>
+                @endif
+                <span class="hero-chip"><i class="bi bi-trophy"></i>{{ $stats['done_pct'] }}% selesai</span>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ route('tasks.create') }}" class="btn btn-lime">
+                    <i class="bi bi-plus-lg me-1"></i> Tambah Tugas
+                </a>
+                <a href="{{ route('tasks.index') }}" class="btn btn-glass">
+                    <i class="bi bi-list-check me-1"></i> Lihat Semua
+                </a>
+            </div>
+        </div>
+    </section>
+
     <div class="row g-3 g-lg-4">
         {{-- ============ Kolom kiri ============ --}}
         <div class="col-lg-5">

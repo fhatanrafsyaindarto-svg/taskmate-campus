@@ -105,8 +105,8 @@ php artisan test
 ## Deploy Online (Railway)
 
 Railway mendeteksi Laravel otomatis (builder **Railpack**): `composer install`, `npm run build`,
-lalu cache konfigurasi. Sebelum aplikasi dinyalakan, `railway.json` menjalankan
-`php artisan migrate --force && php artisan db:seed --force` (seeder aman diulang).
+lalu cache konfigurasi. Semua pengaturan deploy diisi langsung di **dashboard Railway**
+(tidak memakai file `railway.json`, karena fitur *Config as Code* Railway dihentikan mulai 2027-01-01).
 
 1. Kode di GitHub (`.env` lokal tidak ikut karena ada di `.gitignore`).
 2. railway.com → **New Project → Deploy from GitHub repo**.
@@ -140,7 +140,16 @@ lalu cache konfigurasi. Sebelum aplikasi dinyalakan, `railway.json` menjalankan
 
 5. **Volume untuk lampiran**: klik kanan service aplikasi → **Attach Volume** → mount path
    `/app/storage/app/private`. Tanpa volume, file lampiran hilang setiap kali deploy ulang.
-6. **Settings → Networking → Generate Domain**, lalu **Redeploy**.
+6. Service aplikasi → **Settings**:
+
+   | Bagian | Pengaturan | Isi |
+   |---|---|---|
+   | Build | Builder | **Railpack** |
+   | Deploy | Pre-deploy Command | `php artisan migrate --force && php artisan db:seed --force` (seeder aman diulang) |
+   | Deploy | Healthcheck Path | `/up` (timeout `120` detik) |
+   | Deploy | Restart Policy | **On Failure** |
+
+7. **Settings → Networking → Generate Domain**, lalu **Redeploy**.
 
 Karena `APP_URL` memakai `https://`, `AppServiceProvider` memaksa semua link ke https,
 dan `bootstrap/app.php` mempercayai proxy Railway (`trustProxies`).
@@ -154,9 +163,16 @@ setiap jam lalu mati lagi.
 
 1. Di project Railway: **+ Create → GitHub Repo →** pilih repo `taskmate-campus` lagi.
    Ganti nama service baru ini menjadi `pengingat-wa` (klik nama service).
-2. Service `pengingat-wa` → **Settings → Config-as-code → Railway Config File** → isi
-   `/railway.cron.json`. File ini mengatur: perintah `php artisan reminders:whatsapp`,
-   jadwal `0 * * * *` (setiap jam, menit ke-0), tanpa restart otomatis.
+   (Di project kami service ini bernama acak `imaginative-trust`.)
+2. Service `pengingat-wa` → **Settings → Deploy**:
+
+   | Pengaturan | Isi |
+   |---|---|
+   | Custom Start Command | `php artisan reminders:whatsapp` |
+   | Cron Schedule | **Hourly** (= `0 * * * *`, setiap jam menit ke-0) |
+   | Restart Policy | **Never** |
+
+   Jangan isi Pre-deploy Command dan Healthcheck di service ini; migrasi sudah diurus service aplikasi.
 3. Service `pengingat-wa` → **Variables → Raw Editor**, isi dengan *reference variable*
    (nilainya mengikuti service aplikasi, jadi tidak perlu disalin ulang jika berubah):
 
@@ -242,7 +258,6 @@ karena nilainya selalu berubah mengikuti waktu.
 | `app/Services/WhatsAppSender.php` | Jembatan ke API Fonnte (kirim pesan WA) |
 | `app/Console/Commands/SendWhatsAppReminders.php` | Perintah `php artisan reminders:whatsapp` (dijalankan tiap jam) |
 | `app/Http/Controllers/WhatsAppSettingsController.php` | Simpan nomor/jam/saklar WA + tombol Kirim Pesan Uji |
-| `railway.cron.json` | Konfigurasi Cron Service Railway untuk pengingat WhatsApp |
 | `app/Support/LearningSources.php` | Rekomendasi Sumber Belajar (aturan kata kunci + daftar situs) |
 | `app/Policies/TaskPolicy.php`, `CoursePolicy.php` | Hak akses: hanya pemilik data |
 | `database/migrations/` | Struktur tabel |
