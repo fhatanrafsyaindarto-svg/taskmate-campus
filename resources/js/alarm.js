@@ -123,12 +123,13 @@ function markHeard(items) {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch { /* mode privat */ }
 }
 
-function timeLeft(ms) {
+function timeLeft(ms, daysLeft) {
     const min = Math.max(1, Math.round(ms / 60000));
     if (min < 60) return `${min} menit lagi`;
     const h = Math.floor(min / 60), m = min % 60;
     if (h < 24) return m ? `${h} jam ${m} menit lagi` : `${h} jam lagi`;
-    const d = Math.round(h / 24);
+    const d = daysLeft ?? Math.round(h / 24);   // hari kalender, sama dengan badge status
+    if (d <= 0) return `${h} jam lagi`;
     return d === 1 ? 'besok' : `${d} hari lagi`;
 }
 
@@ -169,7 +170,7 @@ function showPopup(level, items, sound) {
         a.href = task.url;
         a.textContent = task.title;
         const meta = document.createElement('span');
-        meta.textContent = `${task.course} · ${timeLeft(task.deadline - Date.now())}`;
+        meta.textContent = `${task.course} · ${timeLeft(task.deadline - Date.now(), task.days_left)}`;
         li.append(a, meta);
         list.append(li);
     });

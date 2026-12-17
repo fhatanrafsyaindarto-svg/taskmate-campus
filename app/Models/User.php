@@ -136,7 +136,7 @@ class User extends Authenticatable
      */
     public function taskStats(): array
     {
-        $tasks   = $this->tasks()->with('course')->withCount('attachments')->priority()->get();
+        $tasks   = $this->tasks()->with('course')->withCount('attachments')->withStepProgress()->priority()->get();
         $total   = $tasks->count();
         $done    = $tasks->where('is_done', true)->count();
         $onTime  = $tasks->where('finished_on_time', true)->count();
@@ -196,6 +196,7 @@ class User extends Authenticatable
         return $this->tasks()
             ->with('course')
             ->withCount('attachments')
+            ->withStepProgress()
             ->where('is_done', false)
             ->where('deadline', '<=', now()->addDays($this->reminder_days ?? 2)->endOfDay())
             ->orderBy('deadline')

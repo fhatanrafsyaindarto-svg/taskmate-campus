@@ -29,6 +29,7 @@ class TaskController extends Controller
         $tasks = $request->user()->tasks()
             ->with('course')
             ->withCount('attachments')
+            ->withStepProgress()
             ->search($filters['q'] ?? null)
             ->forCourse($filters['course'] ?? null)
             ->sortedBy($request->user()->task_sort)   // default: Aturan #1, deadline terdekat dulu
@@ -83,7 +84,7 @@ class TaskController extends Controller
     {
         Gate::authorize('view', $task);
 
-        $task->load(['course', 'attachments']);
+        $task->load(['course', 'attachments', 'steps']);
 
         $autoKeyword = LearningSources::keywordFor($task);
         $custom = $request->query('q');

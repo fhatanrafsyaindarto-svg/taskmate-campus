@@ -19,7 +19,8 @@
         ['route' => 'dashboard',           'active' => ['dashboard'],                'icon' => 'bi-grid-1x2',        'label' => 'Dashboard',   'short' => 'Dashboard'],
         ['route' => 'tasks.index',         'active' => ['tasks.index', 'tasks.show', 'tasks.edit'],'icon' => 'bi-list-check',     'label' => 'Daftar Tugas', 'short' => 'Tugas'],
         ['route' => 'tasks.create',        'active' => ['tasks.create'],             'icon' => 'bi-plus-lg',         'label' => 'Tambah Tugas', 'short' => 'Tambah', 'add' => true],
-        ['route' => 'courses.index',       'active' => ['courses.*'],                'icon' => 'bi-journal-bookmark', 'label' => 'Mata Kuliah', 'short' => 'Matkul'],
+        ['route' => 'calendar',            'active' => ['calendar'],                 'icon' => 'bi-calendar3',       'label' => 'Kalender',    'short' => 'Kalender'],
+        ['route' => 'courses.index',       'active' => ['courses.*'],                'icon' => 'bi-journal-bookmark', 'label' => 'Mata Kuliah', 'short' => null],
         ['route' => 'statistics',          'active' => ['statistics'],               'icon' => 'bi-bar-chart-line',  'label' => 'Statistik',   'short' => 'Statistik'],
         ['route' => 'notifications.index', 'active' => ['notifications.*'],          'icon' => 'bi-bell',            'label' => 'Notifikasi',  'short' => null],
         ['route' => 'profile.show',        'active' => ['profile.*'],                'icon' => 'bi-person',          'label' => 'Profil',      'short' => null],
@@ -136,6 +137,7 @@
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li><h6 class="dropdown-header">{{ Auth::user()->name }}</h6></li>
                     <li><a class="dropdown-item" href="{{ route('profile.show') }}"><i class="bi bi-person me-2"></i>Profil</a></li>
+                    <li><a class="dropdown-item" href="{{ route('courses.index') }}"><i class="bi bi-journal-bookmark me-2"></i>Mata Kuliah</a></li>
                     <li><a class="dropdown-item" href="{{ route('notifications.index') }}"><i class="bi bi-bell me-2"></i>Notifikasi</a></li>
                     <li><a class="dropdown-item" href="{{ route('profile.show') }}#pengaturan"><i class="bi bi-sliders me-2"></i>Pengaturan Aplikasi</a></li>
                     <li><hr class="dropdown-divider"></li>
@@ -214,7 +216,7 @@
     <nav class="bottom-nav d-lg-none">
         <div class="nav-inner">
             @foreach ($menu as $item)
-                @continue($item['short'] === null) {{-- Notifikasi & Profil cukup lewat lonceng & avatar di header --}}
+                @continue($item['short'] === null) {{-- Mata Kuliah, Notifikasi & Profil lewat lonceng & menu avatar di header --}}
                 <a href="{{ route($item['route']) }}"
                    class="{{ ($item['add'] ?? false) ? 'nav-add' : '' }} {{ request()->routeIs(...$item['active']) ? 'active' : '' }}">
                     <i class="bi {{ $item['icon'] }}"></i>{{ $item['short'] }}

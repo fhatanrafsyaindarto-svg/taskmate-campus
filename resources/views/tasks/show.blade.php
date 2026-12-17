@@ -67,6 +67,90 @@
             </div>
         </div>
 
+        {{-- ============ Pecah Tugas (checklist langkah / dekomposisi) ============ --}}
+        @php
+            $steps = $task->steps;
+            $stepsDone = $steps->where('is_done', true)->count();
+            $stepsPct = $steps->count() ? (int) round($stepsDone / $steps->count() * 100) : 0;
+        @endphp
+        <div class="card border-0 mb-3" id="pecah-tugas">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                    <h2 class="h6 fw-bold mb-0"><i class="bi bi-diagram-3 text-primary"></i> Pecah Tugas</h2>
+                    @if ($steps->isNotEmpty())
+                        <span class="small fw-semibold text-secondary" data-testid="step-progress">{{ $stepsDone }}/{{ $steps->count() }} langkah</span>
+                    @endif
+                </div>
+                <p class="small text-secondary mb-3">
+                    Tugas besar terasa ringan jika dipecah menjadi langkah kecil (dekomposisi).
+                </p>
+
+                @if ($steps->isNotEmpty())
+                    <div class="progress mb-3" role="progressbar" aria-label="Progres langkah" aria-valuenow="{{ $stepsPct }}" aria-valuemin="0" aria-valuemax="100" style="height:.5rem;">
+                        <div class="progress-bar bg-success" style="width: {{ $stepsPct }}%"></div>
+                    </div>
+
+                    <ul class="list-group mb-3" data-testid="step-list">
+                        @foreach ($steps as $step)
+                            <li class="list-group-item d-flex align-items-center gap-2 py-2">
+                                <form method="POST" action="{{ route('steps.toggle', $step) }}">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" class="btn btn-link p-0 fs-5 lh-1 {{ $step->is_done ? 'text-success' : 'text-secondary' }}"
+                                            title="{{ $step->is_done ? 'Batalkan' : 'Tandai selesai' }}">
+                                        <i class="bi {{ $step->is_done ? 'bi-check-circle-fill' : 'bi-circle' }}"></i>
+                                    </button>
+                                </form>
+                                <span class="flex-grow-1 small text-break {{ $step->is_done ? 'text-decoration-line-through text-secondary' : 'fw-medium' }}">{{ $step->title }}</span>
+                                <form method="POST" action="{{ route('steps.destroy', $step) }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-link text-secondary p-0" title="Hapus langkah" aria-label="Hapus langkah {{ $step->title }}">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
+                                </form>
+                            </li>
+                        @endforeach
+                    </ul>
+
+                    @if ($stepsDone === $steps->count() && ! $task->is_done)
+                        <div class="alert alert-success small py-2 d-flex flex-wrap align-items-center gap-2" data-testid="steps-complete">
+                            <i class="bi bi-stars"></i> Semua langkah selesai! Sudah dikumpulkan?
+                            <form method="POST" action="{{ route('tasks.toggle', $task) }}" class="ms-auto">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check2-circle"></i> Tandai Tugas Selesai</button>
+                            </form>
+                        </div>
+                    @endif
+                @endif
+
+                @if ($steps->count() < \App\Models\TaskStep::MAX_PER_TASK)
+                    <form method="POST" action="{{ route('steps.store', $task) }}" class="d-flex gap-2">
+                        @csrf
+                        <label for="step-title" class="visually-hidden">Langkah baru</label>
+                        <input id="step-title" type="text" name="title" maxlength="150" required
+                               class="form-control form-control-sm @error('title', 'steps') is-invalid @enderror"
+                               placeholder="Tambah langkah, mis. Cari 3 jurnal">
+                        <button type="submit" class="btn btn-sm btn-primary text-nowrap"><i class="bi bi-plus-lg"></i> Tambah</button>
+                    </form>
+                    @error('title', 'steps')
+                        <div class="small text-danger mt-1">{{ $message }}</div>
+                    @enderror
+                @endif
+
+                @if ($steps->isEmpty())
+                    <form method="POST" action="{{ route('steps.template', $task) }}" class="mt-2">
+                        @csrf
+                        <button type="submit" class="btn btn-sm btn-light">
+                            <i class="bi bi-magic"></i> Pakai langkah standar
+                        </button>
+                        <span class="small text-secondary ms-1">Pahami soal → referensi → kerangka → kerjakan → cek → kumpulkan</span>
+                    </form>
+                @endif
+            </div>
+        </div>
+
         {{-- ============ Pasang alarm di HP (file kalender .ics) ============ --}}
         @if (! $task->is_done && $task->deadline->isFuture())
             <div class="card border-0 mb-3" id="pasang-alarm">

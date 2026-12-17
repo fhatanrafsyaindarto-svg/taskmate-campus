@@ -77,6 +77,12 @@ class Task extends Model
         return $this->hasMany(TaskAttachment::class)->orderBy('id');
     }
 
+    /** Langkah-langkah kecil tugas ini (fitur "Pecah Tugas"), urut sesuai posisi. */
+    public function steps(): HasMany
+    {
+        return $this->hasMany(TaskStep::class)->orderBy('position')->orderBy('id');
+    }
+
     protected static function booted(): void
     {
         // Tugas dihapus -> folder lampirannya ikut dihapus (data lampiran terhapus lewat cascade).
@@ -111,6 +117,12 @@ class Task extends Model
     }
 
     /** Cari berdasarkan nama tugas. */
+    /** Tambahkan jumlah langkah (steps_count) & yang selesai (steps_done_count) untuk kartu tugas. */
+    public function scopeWithStepProgress(Builder $query): Builder
+    {
+        return $query->withCount(['steps', 'steps as steps_done_count' => fn ($q) => $q->where('is_done', true)]);
+    }
+
     public function scopeSearch(Builder $query, ?string $keyword): Builder
     {
         return $query->when($keyword, fn ($q) => $q->where('title', 'like', '%' . $keyword . '%'));

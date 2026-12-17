@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AttachmentController;
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
@@ -8,6 +9,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StatisticsController;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\TaskStepController;
 use App\Http\Controllers\WhatsAppSettingsController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,6 +30,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/tasks/{task}/alarm', [TaskController::class, 'alarm'])->name('tasks.alarm');
 
     Route::resource('tasks', TaskController::class);
+
+    // Pecah Tugas: langkah-langkah kecil sebuah tugas
+    Route::post('/tasks/{task}/langkah', [TaskStepController::class, 'store'])->name('steps.store');
+    Route::post('/tasks/{task}/langkah/standar', [TaskStepController::class, 'template'])->name('steps.template');
+    Route::patch('/langkah/{step}', [TaskStepController::class, 'toggle'])->name('steps.toggle');
+    Route::delete('/langkah/{step}', [TaskStepController::class, 'destroy'])->name('steps.destroy');
+
     Route::patch('/tasks/{task}/toggle', [TaskController::class, 'toggle'])->name('tasks.toggle');
 
     // Lampiran tugas: buka/unduh & hapus (hanya pemilik tugas)
@@ -39,6 +48,9 @@ Route::middleware('auth')->group(function () {
 
     // Statistik tugas
     Route::get('/statistik', StatisticsController::class)->name('statistics');
+
+    // Kalender tugas
+    Route::get('/kalender', CalendarController::class)->name('calendar');
 
     // Mata kuliah
     Route::resource('courses', CourseController::class)->only(['index', 'store', 'destroy']);
